@@ -1,494 +1,203 @@
-#include "headers/haversine.h"
 #include "headers/jenis_pengiriman.h"
-#include "headers/normalize_coordinate.h"
-#include "headers/rumah.h"
+#include "headers/json_persistence.h"
+#include "headers/kurir.h"
+#include "headers/transaksi.h"
 
 #include <iomanip>
 #include <iostream>
+#include <limits>
 #include <string>
 
 using namespace std;
 
-/* 
-   I.S. Terdefinisi array pointer semuaRumah, ruteSementara, status dikunjungi, index penempatan, koordinat titik awal kurir
-   F.S. Ditemukan susunan rute pengantaran terbaik dengan jarak minimum (Brute Force TSP secara rekursif manual tanpa STL <algorithm> atau <vector>)
-*/
-void CariRuteOptimal(Rumah *semuaRumah[], Rumah *ruteSementara[], bool dikunjungi[],
-                     int index, int totalRumah,
-                     double latAwal, double lonAwal,
-                     Rumah *ruteTerbaik[], double &jarakMinimum) {
-  if (index == totalRumah) {
-    double totalJarak = 0.0;
-    double latSebelumnya = latAwal;
-    double lonSebelumnya = lonAwal;
-
-    int i = 0;
-    while (i < totalRumah) {
-      totalJarak += Haversine(latSebelumnya, lonSebelumnya,
-                              ruteSementara[i]->latitude, ruteSementara[i]->longitude);
-      latSebelumnya = ruteSementara[i]->latitude;
-      lonSebelumnya = ruteSementara[i]->longitude;
-      i++;
-    }
-
-    if (totalJarak < jarakMinimum) {
-      jarakMinimum = totalJarak;
-      int j = 0;
-      while (j < totalRumah) {
-        ruteTerbaik[j] = ruteSementara[j];
-        j++;
-      }
-    }
-    return;
-  }
-
-  int k = 0;
-  while (k < totalRumah) {
-    if (!dikunjungi[k]) {
-      dikunjungi[k] = true;
-      ruteSementara[index] = semuaRumah[k];
-      CariRuteOptimal(semuaRumah, ruteSementara, dikunjungi, index + 1, totalRumah,
-                      latAwal, lonAwal, ruteTerbaik, jarakMinimum);
-      dikunjungi[k] = false;
-    }
-    k++;
-  }
+static void BersihkanInput() {
+  cin.clear();
+  cin.ignore(numeric_limits<streamsize>::max(), '\n');
 }
 
-int main() {
-  cout << endl << "SISTEM OPTIMASI RUTE" << endl;
-  cout << "====================================" << endl;
-
-  string rawInput;
-  double latitudeTitikBerangkat = 0.0;
-  double longitudeTitikBerangkat = 0.0;
-
-  cout << "Masukkan titik keberangkatan kurir: ";
-  getline(cin, rawInput);
-
-  try {
-    auto koordinat = NormalizeCoordinate(rawInput);
-    latitudeTitikBerangkat = koordinat.first;
-    longitudeTitikBerangkat = koordinat.second;
-  } catch (const string &e) {
-    cout << endl << "Input tidak valid: " << e << endl;
-    cout << endl;
-    return 1;
-  } catch (const exception &e) {
-    cout << endl << "Input tidak valid: " << e.what() << endl;
-    cout << endl;
-    return 1;
+static bool BacaInt(const string &prompt, int &hasil) {
+  cout << prompt;
+  if (!(cin >> hasil)) {
+    BersihkanInput();
+    cout << endl << "Input harus berupa angka!" << endl;
+    return false;
   }
+  BersihkanInput();
+  return true;
+}
 
-  ListRumah listRumah;
-  InitList(listRumah);
+static bool BacaDouble(const string &prompt, double &hasil) {
+  cout << prompt;
+  if (!(cin >> hasil)) {
+    BersihkanInput();
+    cout << endl << "Input harus berupa angka desimal!" << endl;
+    return false;
+  }
+  BersihkanInput();
+  return true;
+}
 
-  // Inisialisasi jenis pengiriman (Insert First sesuai Aturan 2.c & tanpa tail sesuai Aturan 2.a)
-  ListJenisPengiriman listJenisPengiriman;
-  InitList(listJenisPengiriman);
-  TambahJenisPengiriman(listJenisPengiriman, "Cargo");
-  TambahJenisPengiriman(listJenisPengiriman, "Same-Day");
-  TambahJenisPengiriman(listJenisPengiriman, "Instant");
-  TambahJenisPengiriman(listJenisPengiriman, "Regular");
-  TambahJenisPengiriman(listJenisPengiriman, "Express");
+static string BacaString(const string &prompt) {
+  string nilai;
+  cout << prompt;
+  getline(cin, nilai);
+  return nilai;
+}
 
-  bool isRunning = true;
+static void MenuJenisPengiriman(ListJenisPengiriman &listJP,
+                                ListKurir &listKurir,
+                                WarehouseConfig warehouse,
+                                IdCounters &counters) {
+  bool running = true;
 
-  while (isRunning) {
+  while (running) {
     cout << endl << "====================================" << endl;
-    cout << "Silahkan Pilih Opsi di Bawah:" << endl;
-    cout << "[1] Manajemen Rumah" << endl;
-    cout << "[2] Manajemen Jenis Pengiriman" << endl;
-    cout << "[3] Kalkulasi Rute Terbaik" << endl;
-    cout << "[4] Keluar" << endl;
+    cout << "MANAJEMEN JENIS PENGIRIMAN" << endl;
+    cout << "====================================" << endl;
+    cout << "1. Tambah Data" << endl;
+    cout << "2. Tampilkan Data" << endl;
+    cout << "3. Ubah Data" << endl;
+    cout << "4. Hapus Data" << endl;
+    cout << "5. Cari Data" << endl;
+    cout << "0. Kembali" << endl;
 
-    int option;
-    cout << "Pilih Opsi: ";
-    cin >> option;
+    int opsi = 0;
+    if (!BacaInt("Pilih Menu: ", opsi)) {
+      continue;
+    }
 
-    switch (option) {
+    switch (opsi) {
     case 1: {
-      bool isRumahRunning = true;
-
-      while (isRumahRunning) {
-        int optionRumah;
-
-        cout << endl << "====================================" << endl;
-        cout << "MANAJEMEN RUMAH" << endl;
-        cout << "====================================" << endl;
-        cout << "[1] Lihat Seluruh Rumah" << endl;
-        cout << "[2] Cari Rumah Berdasarkan Nama" << endl;
-        cout << "[3] Tambah Rumah" << endl;
-        cout << "[4] Edit Rumah" << endl;
-        cout << "[5] Hapus Rumah" << endl;
-        cout << "[6] Kembali" << endl;
-
-        cout << "Pilih Opsi: ";
-        cin >> optionRumah;
-
-        switch (optionRumah) {
-        case 1: {
-          if (listRumah.head == nullptr) {
-            cout << endl << "Belum ada rumah yang terdaftar!" << endl;
-          } else {
-            cout << endl << "====================================" << endl;
-            cout << "DAFTAR SELURUH RUMAH" << endl;
-            cout << "====================================" << endl;
-            TampilRumah(listRumah);
-          }
-          break;
-        }
-
-        case 2: {
-          if (listRumah.head == nullptr) {
-            cout << endl << "Belum ada rumah yang terdaftar!" << endl;
-          } else {
-            string namaRumah;
-            cin.ignore(1000, '\n');
-
-            cout << endl << "Masukkan nama rumah yang dicari: ";
-            getline(cin, namaRumah);
-
-            Rumah *rumah = CariRumahByNama(listRumah, namaRumah);
-
-            if (rumah == nullptr) {
-              cout << endl
-                   << "Rumah dengan nama \"" << namaRumah << "\" tidak ditemukan!"
-                   << endl;
-            } else {
-              cout << endl << "====================================" << endl;
-              cout << "DATA RUMAH DITEMUKAN" << endl;
-              cout << "====================================" << endl;
-              cout << "ID: " << rumah->id << endl;
-              cout << "Nama: " << rumah->nama << endl;
-              cout << "Latitude: " << rumah->latitude << endl;
-              cout << "Longitude: " << rumah->longitude << endl;
-              cout << "====================================" << endl;
-            }
-          }
-          break;
-        }
-
-        case 3: {
-          string namaRumah;
-          string titik;
-          double latitude = 0.0;
-          double longitude = 0.0;
-
-          cin.ignore(1000, '\n');
-
-          cout << endl << "Masukkan nama rumah: ";
-          getline(cin, namaRumah);
-
-          cout << "Masukkan titik lokasi rumah: ";
-          getline(cin, titik);
-
-          bool inputValid = true;
-          try {
-            auto koordinat = NormalizeCoordinate(titik);
-            latitude = koordinat.first;
-            longitude = koordinat.second;
-          } catch (const string &e) {
-            cout << endl << "Input tidak valid: " << e << endl;
-            inputValid = false;
-          } catch (const exception &e) {
-            cout << endl << "Input tidak valid: " << e.what() << endl;
-            inputValid = false;
-          }
-
-          if (inputValid) {
-            TambahRumah(listRumah, namaRumah, latitude, longitude);
-            cout << endl << "Rumah berhasil ditambahkan!" << endl;
-          }
-          break;
-        }
-
-        case 4: {
-          if (listRumah.head == nullptr) {
-            cout << endl << "Belum ada rumah yang terdaftar!" << endl;
-          } else {
-            int id;
-            cout << endl << "Masukkan ID rumah yang ingin diedit: ";
-            cin >> id;
-
-            Rumah *rumah = CariRumahByID(listRumah, id);
-
-            if (rumah == nullptr) {
-              cout << endl
-                   << "Rumah dengan ID " << id << " tidak ditemukan!" << endl;
-            } else {
-              string namaRumah;
-              string titik;
-              double latitude = 0.0;
-              double longitude = 0.0;
-
-              cin.ignore(1000, '\n');
-
-              cout << "Masukkan nama baru rumah: ";
-              getline(cin, namaRumah);
-
-              cout << "Masukkan titik lokasi baru rumah: ";
-              getline(cin, titik);
-
-              bool inputValid = true;
-              try {
-                auto koordinat = NormalizeCoordinate(titik);
-                latitude = koordinat.first;
-                longitude = koordinat.second;
-              } catch (const string &e) {
-                cout << endl << "Input tidak valid: " << e << endl;
-                inputValid = false;
-              } catch (const exception &e) {
-                cout << endl << "Input tidak valid: " << e.what() << endl;
-                inputValid = false;
-              }
-
-              if (inputValid) {
-                UbahRumah(listRumah, id, namaRumah, latitude, longitude);
-                cout << endl << "Data rumah berhasil diperbarui!" << endl;
-              }
-            }
-          }
-          break;
-        }
-
-        case 5: {
-          if (listRumah.head == nullptr) {
-            cout << endl << "Belum ada rumah yang terdaftar!" << endl;
-          } else {
-            int id;
-            cout << endl << "Masukkan ID rumah yang ingin dihapus: ";
-            cin >> id;
-
-            if (HapusRumah(listRumah, id)) {
-              cout << endl << "Rumah berhasil dihapus!" << endl;
-            } else {
-              cout << endl
-                   << "Rumah dengan ID " << id << " tidak ditemukan!" << endl;
-            }
-          }
-          break;
-        }
-
-        case 6:
-          isRumahRunning = false;
-          break;
-
-        default:
-          cout << endl << "Opsi yang anda masukkan tidak valid!" << endl;
-          break;
-        }
+      string nama = BacaString("\nMasukkan nama jenis pengiriman: ");
+      if (nama.empty()) {
+        cout << endl << "Nama jenis pengiriman tidak boleh kosong!" << endl;
+      } else {
+        int idBaru = TambahJenisPengiriman(listJP, nama,
+                                           counters.nextJenisPengirimanId);
+        SaveAllData(listJP, listKurir, warehouse, "data");
+        cout << endl
+             << "Jenis pengiriman berhasil ditambahkan dengan ID " << idBaru
+             << "!" << endl;
       }
       break;
     }
 
     case 2: {
-      bool isJenisPengirimanRunning = true;
-
-      while (isJenisPengirimanRunning) {
-        int optionJenisPengiriman;
-
+      if (listJP.head == nullptr) {
+        cout << endl << "Belum ada jenis pengiriman yang terdaftar!" << endl;
+      } else {
         cout << endl << "====================================" << endl;
-        cout << "MANAJEMEN JENIS PENGIRIMAN" << endl;
+        cout << "DAFTAR SELURUH JENIS PENGIRIMAN" << endl;
         cout << "====================================" << endl;
-        cout << "[1] Lihat Seluruh Jenis Pengiriman" << endl;
-        cout << "[2] Cari Jenis Pengiriman Berdasarkan Nama" << endl;
-        cout << "[3] Tambah Jenis Pengiriman" << endl;
-        cout << "[4] Edit Jenis Pengiriman" << endl;
-        cout << "[5] Hapus Jenis Pengiriman" << endl;
-        cout << "[6] Kembali" << endl;
-
-        cout << "Pilih Opsi: ";
-        cin >> optionJenisPengiriman;
-
-        switch (optionJenisPengiriman) {
-        case 1: {
-          if (listJenisPengiriman.head == nullptr) {
-            cout << endl
-                 << "Belum ada jenis pengiriman yang terdaftar!" << endl;
-          } else {
-            cout << endl << "====================================" << endl;
-            cout << "DAFTAR SELURUH JENIS PENGIRIMAN" << endl;
-            cout << "====================================" << endl;
-            TampilJenisPengiriman(listJenisPengiriman);
-          }
-          break;
-        }
-
-        case 2: {
-          if (listJenisPengiriman.head == nullptr) {
-            cout << endl
-                 << "Belum ada jenis pengiriman yang terdaftar!" << endl;
-          } else {
-            string namaJenisPengiriman;
-            cin.ignore(1000, '\n');
-
-            cout << endl << "Masukkan nama jenis pengiriman yang dicari: ";
-            getline(cin, namaJenisPengiriman);
-
-            JenisPengiriman *jenisPengiriman = CariJenisPengirimanByNama(
-                listJenisPengiriman, namaJenisPengiriman);
-
-            if (jenisPengiriman == nullptr) {
-              cout << endl
-                   << "Jenis pengiriman dengan nama \"" << namaJenisPengiriman
-                   << "\" tidak ditemukan!" << endl;
-            } else {
-              cout << endl << "====================================" << endl;
-              cout << "DATA JENIS PENGIRIMAN DITEMUKAN" << endl;
-              cout << "====================================" << endl;
-              cout << "ID: " << jenisPengiriman->id << endl;
-              cout << "Nama: " << jenisPengiriman->nama << endl;
-              cout << "====================================" << endl;
-            }
-          }
-          break;
-        }
-
-        case 3: {
-          string namaJenisPengiriman;
-          cin.ignore(1000, '\n');
-
-          cout << endl << "Masukkan nama jenis pengiriman: ";
-          getline(cin, namaJenisPengiriman);
-
-          TambahJenisPengiriman(listJenisPengiriman, namaJenisPengiriman);
-          cout << endl << "Jenis pengiriman berhasil ditambahkan!" << endl;
-          break;
-        }
-
-        case 4: {
-          if (listJenisPengiriman.head == nullptr) {
-            cout << endl
-                 << "Belum ada jenis pengiriman yang terdaftar!" << endl;
-          } else {
-            int id;
-            string namaJenisPengiriman;
-
-            cout << endl << "Masukkan ID jenis pengiriman yang ingin diedit: ";
-            cin >> id;
-
-            JenisPengiriman *jenisPengiriman =
-                CariJenisPengirimanByID(listJenisPengiriman, id);
-
-            if (jenisPengiriman == nullptr) {
-              cout << endl
-                   << "Jenis pengiriman dengan ID " << id << " tidak ditemukan!"
-                   << endl;
-            } else {
-              cin.ignore(1000, '\n');
-
-              cout << "Masukkan nama baru jenis pengiriman: ";
-              getline(cin, namaJenisPengiriman);
-
-              UbahJenisPengiriman(listJenisPengiriman, id, namaJenisPengiriman);
-              cout << endl << "Data jenis pengiriman berhasil diperbarui!" << endl;
-            }
-          }
-          break;
-        }
-
-        case 5: {
-          if (listJenisPengiriman.head == nullptr) {
-            cout << endl
-                 << "Belum ada jenis pengiriman yang terdaftar!" << endl;
-          } else {
-            int id;
-            cout << endl << "Masukkan ID jenis pengiriman yang ingin dihapus: ";
-            cin >> id;
-
-            if (HapusJenisPengiriman(listJenisPengiriman, id)) {
-              cout << endl << "Jenis pengiriman berhasil dihapus!" << endl;
-            } else {
-              cout << endl
-                   << "Jenis pengiriman dengan ID " << id << " tidak ditemukan!"
-                   << endl;
-            }
-          }
-          break;
-        }
-
-        case 6:
-          isJenisPengirimanRunning = false;
-          break;
-
-        default:
-          cout << endl << "Opsi yang anda masukkan tidak valid!" << endl;
-          break;
-        }
+        TampilJenisPengiriman(listJP);
       }
       break;
     }
 
     case 3: {
-      int totalRumah = 0;
-      Rumah *curr = listRumah.head;
-      while (curr != nullptr) {
-        totalRumah++;
-        curr = curr->next;
+      if (listJP.head == nullptr) {
+        cout << endl << "Belum ada jenis pengiriman yang terdaftar!" << endl;
+      } else {
+        int id = 0;
+        if (!BacaInt("\nMasukkan ID jenis pengiriman yang ingin diubah: ",
+                     id)) {
+          break;
+        }
+        JenisPengiriman *jp = CariJenisPengirimanByID(listJP, id);
+        if (jp == nullptr) {
+          cout << endl
+               << "Jenis pengiriman dengan ID " << id << " tidak ditemukan!"
+               << endl;
+        } else {
+          string namaBaru =
+              BacaString("Masukkan nama baru jenis pengiriman: ");
+          if (namaBaru.empty()) {
+            cout << endl << "Nama tidak boleh kosong!" << endl;
+          } else {
+            UbahJenisPengiriman(listJP, id, namaBaru);
+            SaveAllData(listJP, listKurir, warehouse, "data");
+            cout << endl
+                 << "Data jenis pengiriman berhasil diperbarui!" << endl;
+          }
+        }
       }
-
-      if (totalRumah == 0) {
-        cout << endl << "Belum ada rumah yang terdaftar!" << endl;
-        break;
-      }
-
-      Rumah **semuaRumah = new Rumah *[totalRumah];
-      curr = listRumah.head;
-      int idx = 0;
-      while (curr != nullptr) {
-        semuaRumah[idx] = curr;
-        idx++;
-        curr = curr->next;
-      }
-
-      Rumah **ruteSementara = new Rumah *[totalRumah];
-      Rumah **ruteTerbaik = new Rumah *[totalRumah];
-      bool *dikunjungi = new bool[totalRumah];
-
-      int i = 0;
-      while (i < totalRumah) {
-        dikunjungi[i] = false;
-        ruteSementara[i] = nullptr;
-        ruteTerbaik[i] = nullptr;
-        i++;
-      }
-
-      double jarakMinimum = 999999999.0;
-
-      // Pencarian rute terbaik secara Brute Force TSP menggunakan fungsi rekursif manual (tanpa STL)
-      CariRuteOptimal(semuaRumah, ruteSementara, dikunjungi, 0, totalRumah,
-                      latitudeTitikBerangkat, longitudeTitikBerangkat,
-                      ruteTerbaik, jarakMinimum);
-
-      cout << endl << "====================================" << endl;
-      cout << "HASIL OPTIMASI RUTE" << endl;
-      cout << "====================================" << endl;
-
-      cout << fixed << setprecision(2);
-      cout << "Titik Keberangkatan Kurir" << endl;
-
-      int j = 0;
-      while (j < totalRumah) {
-        cout << j + 1 << ". " << ruteTerbaik[j]->nama << endl;
-        cout << "   Latitude  : " << ruteTerbaik[j]->latitude << endl;
-        cout << "   Longitude : " << ruteTerbaik[j]->longitude << endl;
-        j++;
-      }
-
-      cout << "====================================" << endl;
-      cout << "Total Jarak Tempuh: " << jarakMinimum << " km" << endl;
-      cout << "====================================" << endl;
-
-      delete[] semuaRumah;
-      delete[] ruteSementara;
-      delete[] ruteTerbaik;
-      delete[] dikunjungi;
       break;
     }
 
-    case 4:
-      isRunning = false;
+    case 4: {
+      if (listJP.head == nullptr) {
+        cout << endl << "Belum ada jenis pengiriman yang terdaftar!" << endl;
+      } else {
+        int id = 0;
+        if (!BacaInt("\nMasukkan ID jenis pengiriman yang ingin dihapus: ",
+                     id)) {
+          break;
+        }
+        JenisPengiriman *jp = CariJenisPengirimanByID(listJP, id);
+        if (jp == nullptr) {
+          cout << endl
+               << "Jenis pengiriman dengan ID " << id << " tidak ditemukan!"
+               << endl;
+        } else if (jp->firstTransaksi != nullptr) {
+          cout << endl
+               << "Penghapusan ditolak! Jenis pengiriman \"" << jp->nama
+               << "\" masih memiliki " << HitungTransaksi(jp)
+               << " transaksi." << endl;
+          cout << "Pindahkan atau hapus seluruh transaksi terkait terlebih "
+                  "dahulu."
+               << endl;
+        } else if (HapusJenisPengiriman(listJP, id)) {
+          SaveAllData(listJP, listKurir, warehouse, "data");
+          cout << endl << "Jenis pengiriman berhasil dihapus!" << endl;
+        }
+      }
+      break;
+    }
+
+    case 5: {
+      if (listJP.head == nullptr) {
+        cout << endl << "Belum ada jenis pengiriman yang terdaftar!" << endl;
+      } else {
+        cout << endl << "Cari berdasarkan:" << endl;
+        cout << "1. ID" << endl;
+        cout << "2. Nama" << endl;
+        int metode = 0;
+        if (!BacaInt("Pilih metode pencarian: ", metode)) {
+          break;
+        }
+
+        JenisPengiriman *hasil = nullptr;
+        if (metode == 1) {
+          int id = 0;
+          if (!BacaInt("Masukkan ID jenis pengiriman: ", id)) {
+            break;
+          }
+          hasil = CariJenisPengirimanByID(listJP, id);
+        } else if (metode == 2) {
+          string nama = BacaString("Masukkan nama jenis pengiriman: ");
+          hasil = CariJenisPengirimanByNama(listJP, nama);
+        } else {
+          cout << endl << "Metode pencarian tidak valid!" << endl;
+          break;
+        }
+
+        if (hasil == nullptr) {
+          cout << endl << "Jenis pengiriman tidak ditemukan!" << endl;
+        } else {
+          cout << endl << "====================================" << endl;
+          cout << "DATA JENIS PENGIRIMAN DITEMUKAN" << endl;
+          cout << "====================================" << endl;
+          cout << "ID               : " << hasil->id << endl;
+          cout << "Nama             : " << hasil->nama << endl;
+          cout << "Jumlah Transaksi : " << HitungTransaksi(hasil) << endl;
+          cout << "====================================" << endl;
+        }
+      }
+      break;
+    }
+
+    case 0:
+      running = false;
       break;
 
     default:
@@ -496,6 +205,665 @@ int main() {
       break;
     }
   }
+}
+
+static void MenuKurir(ListJenisPengiriman &listJP, ListKurir &listKurir,
+                      WarehouseConfig warehouse, IdCounters &counters) {
+  bool running = true;
+
+  while (running) {
+    cout << endl << "====================================" << endl;
+    cout << "MANAJEMEN KURIR" << endl;
+    cout << "====================================" << endl;
+    cout << "1. Tambah Data" << endl;
+    cout << "2. Tampilkan Data" << endl;
+    cout << "3. Ubah Data" << endl;
+    cout << "4. Hapus Data" << endl;
+    cout << "5. Cari Data" << endl;
+    cout << "0. Kembali" << endl;
+
+    int opsi = 0;
+    if (!BacaInt("Pilih Menu: ", opsi)) {
+      continue;
+    }
+
+    switch (opsi) {
+    case 1: {
+      string nama = BacaString("\nMasukkan nama kurir: ");
+      if (nama.empty()) {
+        cout << endl << "Nama kurir tidak boleh kosong!" << endl;
+        break;
+      }
+      string telp = BacaString("Masukkan nomor telepon kurir: ");
+      if (telp.empty()) {
+        cout << endl << "Nomor telepon kurir tidak boleh kosong!" << endl;
+        break;
+      }
+
+      int idBaru = TambahKurir(listKurir, nama, telp, counters.nextKurirId);
+      SaveAllData(listJP, listKurir, warehouse, "data");
+      cout << endl
+           << "Kurir berhasil ditambahkan dengan ID " << idBaru << "!" << endl;
+      break;
+    }
+
+    case 2: {
+      if (listKurir.head == nullptr) {
+        cout << endl << "Belum ada kurir yang terdaftar!" << endl;
+      } else {
+        cout << endl << "Urutan tampil:" << endl;
+        cout << "1. Head ke Tail (Maju)" << endl;
+        cout << "2. Tail ke Head (Mundur)" << endl;
+        int arah = 0;
+        if (!BacaInt("Pilih urutan: ", arah)) {
+          break;
+        }
+        if (arah == 1) {
+          cout << endl << "====================================" << endl;
+          cout << "DAFTAR KURIR (HEAD -> TAIL)" << endl;
+          cout << "====================================" << endl;
+          TampilKurir(listKurir);
+        } else if (arah == 2) {
+          cout << endl << "====================================" << endl;
+          cout << "DAFTAR KURIR (TAIL -> HEAD)" << endl;
+          cout << "====================================" << endl;
+          TampilKurirReverse(listKurir);
+        } else {
+          cout << endl << "Pilihan urutan tidak valid!" << endl;
+        }
+      }
+      break;
+    }
+
+    case 3: {
+      if (listKurir.head == nullptr) {
+        cout << endl << "Belum ada kurir yang terdaftar!" << endl;
+      } else {
+        int id = 0;
+        if (!BacaInt("\nMasukkan ID kurir yang ingin diubah: ", id)) {
+          break;
+        }
+        Kurir *kurir = CariKurirByID(listKurir, id);
+        if (kurir == nullptr) {
+          cout << endl
+               << "Kurir dengan ID " << id << " tidak ditemukan!" << endl;
+        } else {
+          string namaBaru = BacaString("Masukkan nama baru kurir: ");
+          string telpBaru = BacaString("Masukkan nomor telepon baru kurir: ");
+          if (namaBaru.empty() || telpBaru.empty()) {
+            cout << endl
+                 << "Nama dan nomor telepon kurir tidak boleh kosong!" << endl;
+          } else {
+            UbahKurir(listKurir, id, namaBaru, telpBaru);
+            SaveAllData(listJP, listKurir, warehouse, "data");
+            cout << endl << "Data kurir berhasil diperbarui!" << endl;
+          }
+        }
+      }
+      break;
+    }
+
+    case 4: {
+      if (listKurir.head == nullptr) {
+        cout << endl << "Belum ada kurir yang terdaftar!" << endl;
+      } else {
+        int id = 0;
+        if (!BacaInt("\nMasukkan ID kurir yang ingin dihapus: ", id)) {
+          break;
+        }
+        Kurir *kurir = CariKurirByID(listKurir, id);
+        if (kurir == nullptr) {
+          cout << endl
+               << "Kurir dengan ID " << id << " tidak ditemukan!" << endl;
+        } else if (kurir->firstTransaksi != nullptr) {
+          cout << endl
+               << "Penghapusan ditolak! Kurir \"" << kurir->nama
+               << "\" masih menangani " << HitungTransaksi(kurir)
+               << " transaksi." << endl;
+          cout << "Pindahkan transaksi ke kurir lain atau hapus transaksi "
+                  "terkait terlebih dahulu."
+               << endl;
+        } else if (HapusKurir(listKurir, id)) {
+          SaveAllData(listJP, listKurir, warehouse, "data");
+          cout << endl << "Kurir berhasil dihapus!" << endl;
+        }
+      }
+      break;
+    }
+
+    case 5: {
+      if (listKurir.head == nullptr) {
+        cout << endl << "Belum ada kurir yang terdaftar!" << endl;
+      } else {
+        cout << endl << "Cari berdasarkan:" << endl;
+        cout << "1. ID" << endl;
+        cout << "2. Nama" << endl;
+        int metode = 0;
+        if (!BacaInt("Pilih metode pencarian: ", metode)) {
+          break;
+        }
+
+        Kurir *hasil = nullptr;
+        if (metode == 1) {
+          int id = 0;
+          if (!BacaInt("Masukkan ID kurir: ", id)) {
+            break;
+          }
+          hasil = CariKurirByID(listKurir, id);
+        } else if (metode == 2) {
+          string nama = BacaString("Masukkan nama kurir: ");
+          hasil = CariKurirByNama(listKurir, nama);
+        } else {
+          cout << endl << "Metode pencarian tidak valid!" << endl;
+          break;
+        }
+
+        if (hasil == nullptr) {
+          cout << endl << "Kurir tidak ditemukan!" << endl;
+        } else {
+          cout << endl << "====================================" << endl;
+          cout << "DATA KURIR DITEMUKAN" << endl;
+          cout << "====================================" << endl;
+          cout << "ID               : " << hasil->id << endl;
+          cout << "Nama             : " << hasil->nama << endl;
+          cout << "Nomor Telepon    : " << hasil->nomorTelepon << endl;
+          cout << "Jumlah Transaksi : " << HitungTransaksi(hasil) << endl;
+          cout << "====================================" << endl;
+        }
+      }
+      break;
+    }
+
+    case 0:
+      running = false;
+      break;
+
+    default:
+      cout << endl << "Opsi yang anda masukkan tidak valid!" << endl;
+      break;
+    }
+  }
+}
+
+static void MenuTransaksi(ListJenisPengiriman &listJP, ListKurir &listKurir,
+                          WarehouseConfig warehouse, IdCounters &counters) {
+  bool running = true;
+
+  while (running) {
+    cout << endl << "====================================" << endl;
+    cout << "MANAJEMEN TRANSAKSI" << endl;
+    cout << "====================================" << endl;
+    cout << "1. Tambah Data" << endl;
+    cout << "2. Tampilkan Seluruh Transaksi" << endl;
+    cout << "3. Tampilkan Transaksi berdasarkan Jenis Pengiriman" << endl;
+    cout << "4. Tampilkan Transaksi berdasarkan Kurir" << endl;
+    cout << "5. Ubah Data" << endl;
+    cout << "6. Hapus Data" << endl;
+    cout << "7. Cari Data" << endl;
+    cout << "0. Kembali" << endl;
+
+    int opsi = 0;
+    if (!BacaInt("Pilih Menu: ", opsi)) {
+      continue;
+    }
+
+    switch (opsi) {
+    case 1: {
+      if (listJP.head == nullptr) {
+        cout << endl
+             << "Jenis pengiriman belum tersedia! Tambahkan jenis pengiriman "
+                "terlebih dahulu."
+             << endl;
+        break;
+      }
+      if (listKurir.head == nullptr) {
+        cout << endl
+             << "Kurir belum tersedia! Tambahkan kurir terlebih dahulu."
+             << endl;
+        break;
+      }
+
+      string namaPelanggan = BacaString("\nMasukkan nama pelanggan: ");
+      if (namaPelanggan.empty()) {
+        cout << endl << "Nama pelanggan tidak boleh kosong!" << endl;
+        break;
+      }
+
+      double lat = 0.0;
+      double lon = 0.0;
+      if (!BacaDouble("Masukkan latitude (-90 s.d. 90): ", lat)) {
+        break;
+      }
+      if (!BacaDouble("Masukkan longitude (-180 s.d. 180): ", lon)) {
+        break;
+      }
+      if (!ValidasiKoordinat(lat, lon)) {
+        cout << endl
+             << "Koordinat tidak valid! Latitude harus -90..90 dan Longitude "
+                "harus -180..180."
+             << endl;
+        break;
+      }
+
+      cout << endl << "--- Daftar Jenis Pengiriman ---" << endl;
+      TampilJenisPengiriman(listJP);
+      int jpId = 0;
+      if (!BacaInt("Pilih ID jenis pengiriman: ", jpId)) {
+        break;
+      }
+      if (CariJenisPengirimanByID(listJP, jpId) == nullptr) {
+        cout << endl
+             << "Jenis pengiriman dengan ID " << jpId << " tidak ditemukan!"
+             << endl;
+        break;
+      }
+
+      cout << endl << "--- Daftar Kurir ---" << endl;
+      TampilKurir(listKurir);
+      int kurirId = 0;
+      if (!BacaInt("Pilih ID kurir: ", kurirId)) {
+        break;
+      }
+      if (CariKurirByID(listKurir, kurirId) == nullptr) {
+        cout << endl
+             << "Kurir dengan ID " << kurirId << " tidak ditemukan!" << endl;
+        break;
+      }
+
+      int idBaru = TambahTransaksi(listJP, listKurir, namaPelanggan, lat, lon,
+                                   jpId, kurirId, counters.nextTransaksiId);
+      if (idBaru > 0) {
+        SaveAllData(listJP, listKurir, warehouse, "data");
+        cout << endl
+             << "Transaksi berhasil ditambahkan dengan ID " << idBaru << "!"
+             << endl;
+      } else {
+        cout << endl << "Gagal menambahkan transaksi!" << endl;
+      }
+      break;
+    }
+
+    case 2:
+      TampilTransaksi(listJP, listKurir);
+      break;
+
+    case 3: {
+      if (listJP.head == nullptr) {
+        cout << endl << "Belum ada jenis pengiriman yang terdaftar!" << endl;
+      } else {
+        cout << endl << "--- Daftar Jenis Pengiriman ---" << endl;
+        TampilJenisPengiriman(listJP);
+        int jpId = 0;
+        if (BacaInt("Pilih ID jenis pengiriman: ", jpId)) {
+          TampilTransaksiByJenisPengiriman(listJP, listKurir, jpId);
+        }
+      }
+      break;
+    }
+
+    case 4: {
+      if (listKurir.head == nullptr) {
+        cout << endl << "Belum ada kurir yang terdaftar!" << endl;
+      } else {
+        cout << endl << "--- Daftar Kurir ---" << endl;
+        TampilKurir(listKurir);
+        int kurirId = 0;
+        if (BacaInt("Pilih ID kurir: ", kurirId)) {
+          TampilTransaksiByKurir(listJP, listKurir, kurirId);
+        }
+      }
+      break;
+    }
+
+    case 5: {
+      int id = 0;
+      if (!BacaInt("\nMasukkan ID transaksi yang ingin diubah: ", id)) {
+        break;
+      }
+      Transaksi *t = CariTransaksiByID(listJP, id);
+      if (t == nullptr) {
+        cout << endl
+             << "Transaksi dengan ID " << id << " tidak ditemukan!" << endl;
+        break;
+      }
+
+      string namaBaru = BacaString("Masukkan nama pelanggan baru: ");
+      if (namaBaru.empty()) {
+        cout << endl << "Nama pelanggan tidak boleh kosong!" << endl;
+        break;
+      }
+
+      double latBaru = 0.0;
+      double lonBaru = 0.0;
+      if (!BacaDouble("Masukkan latitude baru (-90 s.d. 90): ", latBaru)) {
+        break;
+      }
+      if (!BacaDouble("Masukkan longitude baru (-180 s.d. 180): ", lonBaru)) {
+        break;
+      }
+      if (!ValidasiKoordinat(latBaru, lonBaru)) {
+        cout << endl
+             << "Koordinat tidak valid! Latitude harus -90..90 dan Longitude "
+                "harus -180..180."
+             << endl;
+        break;
+      }
+
+      cout << endl << "--- Daftar Jenis Pengiriman ---" << endl;
+      TampilJenisPengiriman(listJP);
+      int jpIdBaru = 0;
+      if (!BacaInt("Pilih ID jenis pengiriman baru: ", jpIdBaru)) {
+        break;
+      }
+      if (CariJenisPengirimanByID(listJP, jpIdBaru) == nullptr) {
+        cout << endl
+             << "Jenis pengiriman dengan ID " << jpIdBaru
+             << " tidak ditemukan!" << endl;
+        break;
+      }
+
+      cout << endl << "--- Daftar Kurir ---" << endl;
+      TampilKurir(listKurir);
+      int kurirIdBaru = 0;
+      if (!BacaInt("Pilih ID kurir baru: ", kurirIdBaru)) {
+        break;
+      }
+      if (CariKurirByID(listKurir, kurirIdBaru) == nullptr) {
+        cout << endl
+             << "Kurir dengan ID " << kurirIdBaru << " tidak ditemukan!"
+             << endl;
+        break;
+      }
+
+      if (UbahTransaksi(listJP, listKurir, id, namaBaru, latBaru, lonBaru,
+                        jpIdBaru, kurirIdBaru)) {
+        SaveAllData(listJP, listKurir, warehouse, "data");
+        cout << endl << "Data transaksi berhasil diperbarui!" << endl;
+      } else {
+        cout << endl << "Gagal memperbarui data transaksi!" << endl;
+      }
+      break;
+    }
+
+    case 6: {
+      int id = 0;
+      if (!BacaInt("\nMasukkan ID transaksi yang ingin dihapus: ", id)) {
+        break;
+      }
+      if (HapusTransaksi(listJP, listKurir, id)) {
+        SaveAllData(listJP, listKurir, warehouse, "data");
+        cout << endl << "Transaksi berhasil dihapus!" << endl;
+      } else {
+        cout << endl
+             << "Transaksi dengan ID " << id << " tidak ditemukan!" << endl;
+      }
+      break;
+    }
+
+    case 7: {
+      cout << endl << "Cari berdasarkan:" << endl;
+      cout << "1. ID Transaksi" << endl;
+      cout << "2. Nama Pelanggan" << endl;
+      int metode = 0;
+      if (!BacaInt("Pilih metode pencarian: ", metode)) {
+        break;
+      }
+
+      if (metode == 1) {
+        int id = 0;
+        if (!BacaInt("Masukkan ID transaksi: ", id)) {
+          break;
+        }
+        Transaksi *hasil = CariTransaksiByID(listJP, id);
+        if (hasil == nullptr) {
+          cout << endl
+               << "Transaksi dengan ID " << id << " tidak ditemukan!" << endl;
+        } else {
+          JenisPengiriman *jp =
+              CariJenisPengirimanByID(listJP, hasil->jenisPengirimanId);
+          Kurir *kurir = CariKurirByID(listKurir, hasil->kurirId);
+          string namaJP = (jp != nullptr) ? jp->nama : "-";
+          string namaKurir = (kurir != nullptr) ? kurir->nama : "-";
+
+          cout << fixed << setprecision(6);
+          cout << endl << "====================================" << endl;
+          cout << "DATA TRANSAKSI DITEMUKAN" << endl;
+          cout << "====================================" << endl;
+          cout << "ID Transaksi     : " << hasil->id << endl;
+          cout << "Nama Pelanggan   : " << hasil->namaPelanggan << endl;
+          cout << "Latitude         : " << hasil->latitude << endl;
+          cout << "Longitude        : " << hasil->longitude << endl;
+          cout << "Jenis Pengiriman : " << namaJP << endl;
+          cout << "Kurir            : " << namaKurir << endl;
+          cout << "====================================" << endl;
+        }
+      } else if (metode == 2) {
+        string nama = BacaString("Masukkan nama pelanggan: ");
+        TampilCariTransaksiByNama(listJP, listKurir, nama);
+      } else {
+        cout << endl << "Metode pencarian tidak valid!" << endl;
+      }
+      break;
+    }
+
+    case 0:
+      running = false;
+      break;
+
+    default:
+      cout << endl << "Opsi yang anda masukkan tidak valid!" << endl;
+      break;
+    }
+  }
+}
+
+static void MenuPengaturanGudang(WarehouseConfig &warehouse) {
+  bool running = true;
+
+  while (running) {
+    cout << endl << "========================================" << endl;
+    cout << "       PENGATURAN LOKASI GUDANG" << endl;
+    cout << "========================================" << endl << endl;
+    cout << fixed << setprecision(6);
+    cout << "Lokasi Gudang Saat Ini:" << endl;
+    cout << "Latitude  : " << warehouse.latitude << endl;
+    cout << "Longitude : " << warehouse.longitude << endl << endl;
+    cout << "1. Ubah Latitude" << endl;
+    cout << "2. Ubah Longitude" << endl;
+    cout << "3. Ubah Latitude dan Longitude" << endl;
+    cout << "0. Kembali" << endl << endl;
+
+    int opsi = 0;
+    if (!BacaInt("Pilih Menu: ", opsi)) {
+      continue;
+    }
+
+    switch (opsi) {
+    case 1: {
+      double lat = 0.0;
+      if (!BacaDouble("\nMasukkan latitude baru (-90 s.d. 90): ", lat)) {
+        break;
+      }
+      if (UbahLatitudeGudang(warehouse, lat, "data")) {
+        cout << endl
+             << "Latitude gudang berhasil diperbarui dan disimpan!" << endl;
+      } else {
+        cout << endl
+             << "Gagal! Latitude harus berada di antara -90 sampai 90."
+             << endl;
+      }
+      break;
+    }
+
+    case 2: {
+      double lon = 0.0;
+      if (!BacaDouble("\nMasukkan longitude baru (-180 s.d. 180): ", lon)) {
+        break;
+      }
+      if (UbahLongitudeGudang(warehouse, lon, "data")) {
+        cout << endl
+             << "Longitude gudang berhasil diperbarui dan disimpan!" << endl;
+      } else {
+        cout << endl
+             << "Gagal! Longitude harus berada di antara -180 sampai 180."
+             << endl;
+      }
+      break;
+    }
+
+    case 3: {
+      double lat = 0.0;
+      double lon = 0.0;
+      if (!BacaDouble("\nMasukkan latitude baru (-90 s.d. 90): ", lat)) {
+        break;
+      }
+      if (!BacaDouble("Masukkan longitude baru (-180 s.d. 180): ", lon)) {
+        break;
+      }
+      if (UbahKoordinatGudang(warehouse, lat, lon, "data")) {
+        cout << endl
+             << "Koordinat gudang berhasil diperbarui dan disimpan!" << endl;
+      } else {
+        cout << endl
+             << "Gagal! Latitude harus -90..90 dan Longitude harus -180..180."
+             << endl;
+      }
+      break;
+    }
+
+    case 0:
+      running = false;
+      break;
+
+    default:
+      cout << endl << "Opsi yang anda masukkan tidak valid!" << endl;
+      break;
+    }
+  }
+}
+
+static void MenuOptimasiRute(ListKurir listKurir, WarehouseConfig warehouse) {
+  cout << endl << "========================================" << endl;
+  cout << "         SIMOTE - OPTIMASI RUTE" << endl;
+  cout << "========================================" << endl << endl;
+
+  if (listKurir.head == nullptr) {
+    cout << "Belum ada kurir yang terdaftar! Tambahkan kurir terlebih dahulu."
+         << endl;
+    return;
+  }
+
+  cout << "Daftar Kurir:" << endl;
+  Kurir *curr = listKurir.head;
+  while (curr != nullptr) {
+    cout << curr->id << ". " << curr->nama
+         << " (Transaksi: " << HitungTransaksi(curr) << ")" << endl;
+    curr = curr->next;
+  }
+  cout << endl;
+
+  int kurirId = 0;
+  if (!BacaInt("Pilih Kurir (ID): ", kurirId)) {
+    return;
+  }
+
+  Kurir *kurir = CariKurirByID(listKurir, kurirId);
+  if (kurir == nullptr) {
+    cout << endl << "Kurir dengan ID " << kurirId << " tidak ditemukan!"
+         << endl;
+    return;
+  }
+
+  OptimasiRuteKurir(kurir, warehouse.latitude, warehouse.longitude);
+}
+
+int main() {
+  ListJenisPengiriman listJenisPengiriman;
+  InitList(listJenisPengiriman);
+
+  ListKurir listKurir;
+  InitList(listKurir);
+
+  WarehouseConfig warehouse;
+  InitWarehouseConfig(warehouse);
+
+  IdCounters counters;
+  InitIdCounters(counters);
+
+  bool configLoaded = false;
+  bool jpLoaded = LoadAllData(listJenisPengiriman, listKurir, warehouse,
+                              counters, configLoaded, "data");
+
+  if (!jpLoaded) {
+    TambahJenisPengiriman(listJenisPengiriman, "Cargo",
+                          counters.nextJenisPengirimanId);
+    TambahJenisPengiriman(listJenisPengiriman, "Same-Day",
+                          counters.nextJenisPengirimanId);
+    TambahJenisPengiriman(listJenisPengiriman, "Instant",
+                          counters.nextJenisPengirimanId);
+    TambahJenisPengiriman(listJenisPengiriman, "Regular",
+                          counters.nextJenisPengirimanId);
+    TambahJenisPengiriman(listJenisPengiriman, "Express",
+                          counters.nextJenisPengirimanId);
+    SaveAllData(listJenisPengiriman, listKurir, warehouse, "data");
+  } else if (!configLoaded) {
+    SaveWarehouseConfig(warehouse, "data");
+    cout << endl
+         << "[Info] File config.json belum tersedia. Konfigurasi awal gudang "
+            "dibuat."
+         << endl;
+    cout << "Silakan atur lokasi gudang melalui menu 4 (Pengaturan Lokasi "
+            "Gudang)."
+         << endl;
+  }
+
+  bool isRunning = true;
+
+  while (isRunning) {
+    cout << endl << "========================================" << endl;
+    cout << "              SIMOTE" << endl;
+    cout << "       SISTEM OPTIMASI RUTE" << endl;
+    cout << "========================================" << endl << endl;
+    cout << "1. Manajemen Jenis Pengiriman" << endl;
+    cout << "2. Manajemen Kurir" << endl;
+    cout << "3. Manajemen Transaksi" << endl;
+    cout << "4. Pengaturan Lokasi Gudang" << endl;
+    cout << "5. Optimasi Rute Pengiriman" << endl;
+    cout << "0. Keluar" << endl << endl;
+
+    int option = 0;
+    if (!BacaInt("Pilih Menu: ", option)) {
+      continue;
+    }
+
+    switch (option) {
+    case 1:
+      MenuJenisPengiriman(listJenisPengiriman, listKurir, warehouse, counters);
+      break;
+    case 2:
+      MenuKurir(listJenisPengiriman, listKurir, warehouse, counters);
+      break;
+    case 3:
+      MenuTransaksi(listJenisPengiriman, listKurir, warehouse, counters);
+      break;
+    case 4:
+      MenuPengaturanGudang(warehouse);
+      break;
+    case 5:
+      MenuOptimasiRute(listKurir, warehouse);
+      break;
+    case 0:
+      SaveAllData(listJenisPengiriman, listKurir, warehouse, "data");
+      isRunning = false;
+      break;
+    default:
+      cout << endl << "Opsi yang anda masukkan tidak valid!" << endl;
+      break;
+    }
+  }
+
+  ClearList(listJenisPengiriman);
+  ClearList(listKurir);
 
   return 0;
 }
