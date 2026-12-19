@@ -1,0 +1,22 @@
+[
+  {
+    "id": 5,
+    "nama": "Express"
+  },
+  {
+    "id": 4,
+    "nama": "Regular"
+  },
+  {
+    "id": 3,
+    "nama": "Instant"
+  },
+  {
+    "id": 2,
+    "nama": "Same-Day"
+  },
+  {
+    "id": 1,
+    "nama": "Cargo"
+  }
+]
