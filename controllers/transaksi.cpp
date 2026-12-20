@@ -6,7 +6,8 @@
 using namespace std;
 
 /* 
-   Menyisipkan node transaksi ke akhir jalur JenisPengiriman (nextJenis)
+   I.S. parent dan node transaksi terdefinisi
+   F.S. Menyisipkan node transaksi ke akhir jalur JenisPengiriman (nextJenis)
 */
 static void SisipkanKeJalurJenis(JenisPengiriman *parent, Transaksi *node) {
   node->nextJenis = nullptr;
@@ -22,7 +23,8 @@ static void SisipkanKeJalurJenis(JenisPengiriman *parent, Transaksi *node) {
 }
 
 /* 
-   Menyisipkan node transaksi ke akhir jalur Kurir (nextKurir)
+   I.S. parent dan node transaksi terdefinisi
+   F.S. Menyisipkan node transaksi ke akhir jalur Kurir (nextKurir)
 */
 static void SisipkanKeJalurKurir(Kurir *parent, Transaksi *node) {
   node->nextKurir = nullptr;
@@ -38,7 +40,8 @@ static void SisipkanKeJalurKurir(Kurir *parent, Transaksi *node) {
 }
 
 /* 
-   Melepaskan node transaksi dari jalur JenisPengiriman (nextJenis) tanpa menghapus node
+   I.S. parent dan target transaksi terdefinisi
+   F.S. Melepaskan node transaksi dari jalur JenisPengiriman (nextJenis) tanpa menghapus node
 */
 static void LepasDariJalurJenis(JenisPengiriman *parent, Transaksi *target) {
   if (parent == nullptr || target == nullptr) {
@@ -68,7 +71,8 @@ static void LepasDariJalurJenis(JenisPengiriman *parent, Transaksi *target) {
 }
 
 /* 
-   Melepaskan node transaksi dari jalur Kurir (nextKurir) tanpa menghapus node
+   I.S. parent dan target transaksi terdefinisi
+   F.S. Melepaskan node transaksi dari jalur Kurir (nextKurir) tanpa menghapus node
 */
 static void LepasDariJalurKurir(Kurir *parent, Transaksi *target) {
   if (parent == nullptr || target == nullptr) {
@@ -98,7 +102,8 @@ static void LepasDariJalurKurir(Kurir *parent, Transaksi *target) {
 }
 
 /* 
-   Mencetak detail satu node transaksi
+   I.S. pointer transaksi t, namaJenisPengiriman, dan namaKurir terdefinisi
+   F.S. Mencetak detail satu node transaksi ke layar
 */
 static void CetakDetailTransaksi(Transaksi *t, string namaJenisPengiriman,
                                  string namaKurir) {
@@ -490,7 +495,8 @@ void ClearTransaksi(JenisPengiriman *jp) {
 }
 
 /* 
-   Brute Force Open Route TSP (Gudang -> R1 -> R2 -> ... -> Rn, tanpa kembali ke Gudang)
+   I.S. semuaTransaksi, ruteSementara, dikunjungi, index, total, koordinat gudang, dan jarakMinimum terdefinisi
+   F.S. Mencari rute pengantaran paling efisien dengan Brute Force Open Route TSP secara rekursif
 */
 static void CariRuteOptimal(Transaksi *semuaTransaksi[],
                             Transaksi *ruteSementara[], bool dikunjungi[],

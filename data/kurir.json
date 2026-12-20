@@ -8,5 +8,15 @@
     "id": 2,
     "nama": "Agus",
     "nomorTelepon": "089209677182"
+  },
+  {
+    "id": 3,
+    "nama": "kiki",
+    "nomorTelepon": "0987654321"
+  },
+  {
+    "id": 4,
+    "nama": "dadang",
+    "nomorTelepon": "97375021"
   }
 ]
