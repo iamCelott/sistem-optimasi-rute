@@ -1,4 +1,5 @@
 #include "../headers/json_persistence.h"
+#include <filesystem>
 #include <fstream>
 #include <iomanip>
 #include <iostream>
@@ -722,6 +723,12 @@ bool LoadAllData(ListJenisPengiriman &listJP, ListKurir &listKurir,
    F.S. Menyimpan lokasi gudang ke dataDir/config.json tanpa menyimpan counter ID
 */
 bool SaveWarehouseConfig(WarehouseConfig warehouse, const string &dataDir) {
+  try {
+    filesystem::create_directories(dataDir);
+  } catch (...) {
+    return false;
+  }
+
   ofstream out(dataDir + "/config.json");
   if (!out.is_open()) {
     return false;
@@ -798,6 +805,12 @@ bool UbahKoordinatGudang(WarehouseConfig &warehouse, double latitude,
 */
 bool SaveAllData(ListJenisPengiriman listJP, ListKurir listKurir,
                  WarehouseConfig warehouse, const string &dataDir) {
+  try {
+    filesystem::create_directories(dataDir);
+  } catch (...) {
+    return false;
+  }
+
   // 1. Simpan jenis_pengiriman.json
   {
     ofstream out(dataDir + "/jenis_pengiriman.json");

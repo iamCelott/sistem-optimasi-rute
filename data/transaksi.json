@@ -1,18 +1,3 @@
 [
-  {
-    "id": 2,
-    "namaPelanggan": "janah",
-    "latitude": -7.402416,
-    "longitude": 109.246292,
-    "jenisPengirimanId": 2,
-    "kurirId": 1
-  },
-  {
-    "id": 1,
-    "namaPelanggan": "juna",
-    "latitude": -7.403458,
-    "longitude": 109.246687,
-    "jenisPengirimanId": 1,
-    "kurirId": 1
-  }
+
 ]
