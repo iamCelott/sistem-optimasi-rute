@@ -100,19 +100,19 @@ static void MenuJenisPengiriman(ListJenisPengiriman &listJP,
       }
 
       case 2: {
-        if (listJP.head == nullptr) {
+        if (isEmpty(listJP)) {
           cout << endl << "Belum ada jenis pengiriman yang terdaftar!" << endl;
         } else {
           cout << endl << "====================================" << endl;
           cout << "DAFTAR SELURUH JENIS PENGIRIMAN" << endl;
           cout << "====================================" << endl;
-          TampilJenisPengiriman(listJP);
+          printInfo(listJP);
         }
         break;
       }
 
       case 3: {
-        if (listJP.head == nullptr) {
+        if (isEmpty(listJP)) {
           cout << endl << "Belum ada jenis pengiriman yang terdaftar!" << endl;
         } else {
           int id = 0;
@@ -120,8 +120,8 @@ static void MenuJenisPengiriman(ListJenisPengiriman &listJP,
                        id)) {
             break;
           }
-          JenisPengiriman *jp = CariJenisPengirimanByID(listJP, id);
-          if (jp == nullptr) {
+          addressJP jp = findElm(listJP, id);
+          if (jp == Nil) {
             cout << endl
                  << "Jenis pengiriman dengan ID " << id << " tidak ditemukan!"
                  << endl;
@@ -142,7 +142,7 @@ static void MenuJenisPengiriman(ListJenisPengiriman &listJP,
       }
 
       case 4: {
-        if (listJP.head == nullptr) {
+        if (isEmpty(listJP)) {
           cout << endl << "Belum ada jenis pengiriman yang terdaftar!" << endl;
         } else {
           int id = 0;
@@ -150,14 +150,14 @@ static void MenuJenisPengiriman(ListJenisPengiriman &listJP,
                        id)) {
             break;
           }
-          JenisPengiriman *jp = CariJenisPengirimanByID(listJP, id);
-          if (jp == nullptr) {
+          addressJP jp = findElm(listJP, id);
+          if (jp == Nil) {
             cout << endl
                  << "Jenis pengiriman dengan ID " << id << " tidak ditemukan!"
                  << endl;
-          } else if (jp->firstTransaksi != nullptr) {
+          } else if (jp->firstTransaksi != Nil) {
             cout << endl
-                 << "Penghapusan ditolak! Jenis pengiriman \"" << jp->nama
+                 << "Penghapusan ditolak! Jenis pengiriman \"" << jp->info.nama
                  << "\" masih memiliki " << HitungTransaksi(jp)
                  << " transaksi." << endl;
             cout << "Pindahkan atau hapus seluruh transaksi terkait terlebih "
@@ -172,7 +172,7 @@ static void MenuJenisPengiriman(ListJenisPengiriman &listJP,
       }
 
       case 5: {
-        if (listJP.head == nullptr) {
+        if (isEmpty(listJP)) {
           cout << endl << "Belum ada jenis pengiriman yang terdaftar!" << endl;
         } else {
           cout << endl << "Cari berdasarkan:" << endl;
@@ -183,29 +183,29 @@ static void MenuJenisPengiriman(ListJenisPengiriman &listJP,
             break;
           }
 
-          JenisPengiriman *hasil = nullptr;
+          addressJP hasil = Nil;
           if (metode == 1) {
             int id = 0;
             if (!BacaInt("Masukkan ID jenis pengiriman: ", id)) {
               break;
             }
-            hasil = CariJenisPengirimanByID(listJP, id);
+            hasil = findElm(listJP, id);
           } else if (metode == 2) {
             string nama = BacaString("Masukkan nama jenis pengiriman: ");
-            hasil = CariJenisPengirimanByNama(listJP, nama);
+            hasil = findElmByNama(listJP, nama);
           } else {
             cout << endl << "Metode pencarian tidak valid!" << endl;
             break;
           }
 
-          if (hasil == nullptr) {
+          if (hasil == Nil) {
             cout << endl << "Jenis pengiriman tidak ditemukan!" << endl;
           } else {
             cout << endl << "====================================" << endl;
             cout << "DATA JENIS PENGIRIMAN DITEMUKAN" << endl;
             cout << "====================================" << endl;
-            cout << "ID               : " << hasil->id << endl;
-            cout << "Nama             : " << hasil->nama << endl;
+            cout << "ID               : " << hasil->info.id << endl;
+            cout << "Nama             : " << hasil->info.nama << endl;
             cout << "Jumlah Transaksi : " << HitungTransaksi(hasil) << endl;
             cout << "====================================" << endl;
           }
@@ -267,26 +267,26 @@ static void MenuKurir(ListJenisPengiriman &listJP, ListKurir &listKurir,
       }
 
       case 2: {
-        if (listKurir.head == nullptr) {
+        if (isEmpty(listKurir)) {
           cout << endl << "Belum ada kurir yang terdaftar!" << endl;
         } else {
           cout << endl << "Urutan tampil:" << endl;
-          cout << "1. Head ke Tail (Maju)" << endl;
-          cout << "2. Tail ke Head (Mundur)" << endl;
+          cout << "1. First ke Last (Maju)" << endl;
+          cout << "2. Last ke First (Mundur)" << endl;
           int arah = 0;
           if (!BacaInt("Pilih urutan: ", arah)) {
             break;
           }
           if (arah == 1) {
             cout << endl << "====================================" << endl;
-            cout << "DAFTAR KURIR (HEAD -> TAIL)" << endl;
+            cout << "DAFTAR KURIR (FIRST -> LAST)" << endl;
             cout << "====================================" << endl;
-            TampilKurir(listKurir);
+            printInfo(listKurir);
           } else if (arah == 2) {
             cout << endl << "====================================" << endl;
-            cout << "DAFTAR KURIR (TAIL -> HEAD)" << endl;
+            cout << "DAFTAR KURIR (LAST -> FIRST)" << endl;
             cout << "====================================" << endl;
-            TampilKurirReverse(listKurir);
+            printInfoReverse(listKurir);
           } else {
             cout << endl << "Pilihan urutan tidak valid!" << endl;
           }
@@ -295,15 +295,15 @@ static void MenuKurir(ListJenisPengiriman &listJP, ListKurir &listKurir,
       }
 
       case 3: {
-        if (listKurir.head == nullptr) {
+        if (isEmpty(listKurir)) {
           cout << endl << "Belum ada kurir yang terdaftar!" << endl;
         } else {
           int id = 0;
           if (!BacaInt("\nMasukkan ID kurir yang ingin diubah: ", id)) {
             break;
           }
-          Kurir *kurir = CariKurirByID(listKurir, id);
-          if (kurir == nullptr) {
+          addressKurir kurir = findElm(listKurir, id);
+          if (kurir == Nil) {
             cout << endl
                  << "Kurir dengan ID " << id << " tidak ditemukan!" << endl;
           } else {
@@ -323,20 +323,20 @@ static void MenuKurir(ListJenisPengiriman &listJP, ListKurir &listKurir,
       }
 
       case 4: {
-        if (listKurir.head == nullptr) {
+        if (isEmpty(listKurir)) {
           cout << endl << "Belum ada kurir yang terdaftar!" << endl;
         } else {
           int id = 0;
           if (!BacaInt("\nMasukkan ID kurir yang ingin dihapus: ", id)) {
             break;
           }
-          Kurir *kurir = CariKurirByID(listKurir, id);
-          if (kurir == nullptr) {
+          addressKurir kurir = findElm(listKurir, id);
+          if (kurir == Nil) {
             cout << endl
                  << "Kurir dengan ID " << id << " tidak ditemukan!" << endl;
-          } else if (kurir->firstTransaksi != nullptr) {
+          } else if (kurir->firstTransaksi != Nil) {
             cout << endl
-                 << "Penghapusan ditolak! Kurir \"" << kurir->nama
+                 << "Penghapusan ditolak! Kurir \"" << kurir->info.nama
                  << "\" masih menangani " << HitungTransaksi(kurir)
                  << " transaksi." << endl;
             cout << "Pindahkan transaksi ke kurir lain atau hapus transaksi "
@@ -351,7 +351,7 @@ static void MenuKurir(ListJenisPengiriman &listJP, ListKurir &listKurir,
       }
 
       case 5: {
-        if (listKurir.head == nullptr) {
+        if (isEmpty(listKurir)) {
           cout << endl << "Belum ada kurir yang terdaftar!" << endl;
         } else {
           cout << endl << "Cari berdasarkan:" << endl;
@@ -362,30 +362,30 @@ static void MenuKurir(ListJenisPengiriman &listJP, ListKurir &listKurir,
             break;
           }
 
-          Kurir *hasil = nullptr;
+          addressKurir hasil = Nil;
           if (metode == 1) {
             int id = 0;
             if (!BacaInt("Masukkan ID kurir: ", id)) {
               break;
             }
-            hasil = CariKurirByID(listKurir, id);
+            hasil = findElm(listKurir, id);
           } else if (metode == 2) {
             string nama = BacaString("Masukkan nama kurir: ");
-            hasil = CariKurirByNama(listKurir, nama);
+            hasil = findElmByNama(listKurir, nama);
           } else {
             cout << endl << "Metode pencarian tidak valid!" << endl;
             break;
           }
 
-          if (hasil == nullptr) {
+          if (hasil == Nil) {
             cout << endl << "Kurir tidak ditemukan!" << endl;
           } else {
             cout << endl << "====================================" << endl;
             cout << "DATA KURIR DITEMUKAN" << endl;
             cout << "====================================" << endl;
-            cout << "ID               : " << hasil->id << endl;
-            cout << "Nama             : " << hasil->nama << endl;
-            cout << "Nomor Telepon    : " << hasil->nomorTelepon << endl;
+            cout << "ID               : " << hasil->info.id << endl;
+            cout << "Nama             : " << hasil->info.nama << endl;
+            cout << "Nomor Telepon    : " << hasil->info.nomorTelepon << endl;
             cout << "Jumlah Transaksi : " << HitungTransaksi(hasil) << endl;
             cout << "====================================" << endl;
           }
@@ -430,14 +430,14 @@ static void MenuTransaksi(ListJenisPengiriman &listJP, ListKurir &listKurir,
     if (BacaInt("Pilih Menu: ", opsi)) {
       switch (opsi) {
       case 1: {
-        if (listJP.head == nullptr) {
+        if (isEmpty(listJP)) {
           cout << endl
                << "Jenis pengiriman belum tersedia! Tambahkan jenis pengiriman "
                   "terlebih dahulu."
                << endl;
           break;
         }
-        if (listKurir.head == nullptr) {
+        if (isEmpty(listKurir)) {
           cout << endl
                << "Kurir belum tersedia! Tambahkan kurir terlebih dahulu."
                << endl;
@@ -467,12 +467,12 @@ static void MenuTransaksi(ListJenisPengiriman &listJP, ListKurir &listKurir,
         }
 
         cout << endl << "--- Daftar Jenis Pengiriman ---" << endl;
-        TampilJenisPengiriman(listJP);
+        printInfo(listJP);
         int jpId = 0;
         if (!BacaInt("Pilih ID jenis pengiriman: ", jpId)) {
           break;
         }
-        if (CariJenisPengirimanByID(listJP, jpId) == nullptr) {
+        if (findElm(listJP, jpId) == Nil) {
           cout << endl
                << "Jenis pengiriman dengan ID " << jpId << " tidak ditemukan!"
                << endl;
@@ -480,12 +480,12 @@ static void MenuTransaksi(ListJenisPengiriman &listJP, ListKurir &listKurir,
         }
 
         cout << endl << "--- Daftar Kurir ---" << endl;
-        TampilKurir(listKurir);
+        printInfo(listKurir);
         int kurirId = 0;
         if (!BacaInt("Pilih ID kurir: ", kurirId)) {
           break;
         }
-        if (CariKurirByID(listKurir, kurirId) == nullptr) {
+        if (findElm(listKurir, kurirId) == Nil) {
           cout << endl
                << "Kurir dengan ID " << kurirId << " tidak ditemukan!" << endl;
           break;
@@ -509,11 +509,11 @@ static void MenuTransaksi(ListJenisPengiriman &listJP, ListKurir &listKurir,
         break;
 
       case 3: {
-        if (listJP.head == nullptr) {
+        if (isEmpty(listJP)) {
           cout << endl << "Belum ada jenis pengiriman yang terdaftar!" << endl;
         } else {
           cout << endl << "--- Daftar Jenis Pengiriman ---" << endl;
-          TampilJenisPengiriman(listJP);
+          printInfo(listJP);
           int jpId = 0;
           if (BacaInt("Pilih ID jenis pengiriman: ", jpId)) {
             TampilTransaksiByJenisPengiriman(listJP, listKurir, jpId);
@@ -523,11 +523,11 @@ static void MenuTransaksi(ListJenisPengiriman &listJP, ListKurir &listKurir,
       }
 
       case 4: {
-        if (listKurir.head == nullptr) {
+        if (isEmpty(listKurir)) {
           cout << endl << "Belum ada kurir yang terdaftar!" << endl;
         } else {
           cout << endl << "--- Daftar Kurir ---" << endl;
-          TampilKurir(listKurir);
+          printInfo(listKurir);
           int kurirId = 0;
           if (BacaInt("Pilih ID kurir: ", kurirId)) {
             TampilTransaksiByKurir(listJP, listKurir, kurirId);
@@ -541,8 +541,8 @@ static void MenuTransaksi(ListJenisPengiriman &listJP, ListKurir &listKurir,
         if (!BacaInt("\nMasukkan ID transaksi yang ingin diubah: ", id)) {
           break;
         }
-        Transaksi *t = CariTransaksiByID(listJP, id);
-        if (t == nullptr) {
+        addressTransaksi t = findElmTransaksi(listJP, id);
+        if (t == Nil) {
           cout << endl
                << "Transaksi dengan ID " << id << " tidak ditemukan!" << endl;
           break;
@@ -571,12 +571,12 @@ static void MenuTransaksi(ListJenisPengiriman &listJP, ListKurir &listKurir,
         }
 
         cout << endl << "--- Daftar Jenis Pengiriman ---" << endl;
-        TampilJenisPengiriman(listJP);
+        printInfo(listJP);
         int jpIdBaru = 0;
         if (!BacaInt("Pilih ID jenis pengiriman baru: ", jpIdBaru)) {
           break;
         }
-        if (CariJenisPengirimanByID(listJP, jpIdBaru) == nullptr) {
+        if (findElm(listJP, jpIdBaru) == Nil) {
           cout << endl
                << "Jenis pengiriman dengan ID " << jpIdBaru
                << " tidak ditemukan!" << endl;
@@ -584,12 +584,12 @@ static void MenuTransaksi(ListJenisPengiriman &listJP, ListKurir &listKurir,
         }
 
         cout << endl << "--- Daftar Kurir ---" << endl;
-        TampilKurir(listKurir);
+        printInfo(listKurir);
         int kurirIdBaru = 0;
         if (!BacaInt("Pilih ID kurir baru: ", kurirIdBaru)) {
           break;
         }
-        if (CariKurirByID(listKurir, kurirIdBaru) == nullptr) {
+        if (findElm(listKurir, kurirIdBaru) == Nil) {
           cout << endl
                << "Kurir dengan ID " << kurirIdBaru << " tidak ditemukan!"
                << endl;
@@ -635,25 +635,24 @@ static void MenuTransaksi(ListJenisPengiriman &listJP, ListKurir &listKurir,
           if (!BacaInt("Masukkan ID transaksi: ", id)) {
             break;
           }
-          Transaksi *hasil = CariTransaksiByID(listJP, id);
-          if (hasil == nullptr) {
+          addressTransaksi hasil = findElmTransaksi(listJP, id);
+          if (hasil == Nil) {
             cout << endl
                  << "Transaksi dengan ID " << id << " tidak ditemukan!" << endl;
           } else {
-            JenisPengiriman *jp =
-                CariJenisPengirimanByID(listJP, hasil->jenisPengirimanId);
-            Kurir *kurir = CariKurirByID(listKurir, hasil->kurirId);
-            string namaJP = (jp != nullptr) ? jp->nama : "-";
-            string namaKurir = (kurir != nullptr) ? kurir->nama : "-";
+            addressJP jp = findElm(listJP, hasil->info.jenisPengirimanId);
+            addressKurir kurir = findElm(listKurir, hasil->info.kurirId);
+            string namaJP = (jp != Nil) ? jp->info.nama : "-";
+            string namaKurir = (kurir != Nil) ? kurir->info.nama : "-";
 
             cout << fixed << setprecision(6);
             cout << endl << "====================================" << endl;
             cout << "DATA TRANSAKSI DITEMUKAN" << endl;
             cout << "====================================" << endl;
-            cout << "ID Transaksi     : " << hasil->id << endl;
-            cout << "Nama Pelanggan   : " << hasil->namaPelanggan << endl;
-            cout << "Latitude         : " << hasil->latitude << endl;
-            cout << "Longitude        : " << hasil->longitude << endl;
+            cout << "ID Transaksi     : " << hasil->info.id << endl;
+            cout << "Nama Pelanggan   : " << hasil->info.namaPelanggan << endl;
+            cout << "Latitude         : " << hasil->info.latitude << endl;
+            cout << "Longitude        : " << hasil->info.longitude << endl;
             cout << "Jenis Pengiriman : " << namaJP << endl;
             cout << "Kurir            : " << namaKurir << endl;
             cout << "====================================" << endl;
@@ -775,16 +774,16 @@ static void MenuOptimasiRute(ListKurir listKurir, WarehouseConfig warehouse) {
   cout << "         SIMOTE - OPTIMASI RUTE" << endl;
   cout << "========================================" << endl << endl;
 
-  if (listKurir.head == nullptr) {
+  if (isEmpty(listKurir)) {
     cout << "Belum ada kurir yang terdaftar! Tambahkan kurir terlebih dahulu."
          << endl;
     return;
   }
 
   cout << "Daftar Kurir:" << endl;
-  Kurir *curr = listKurir.head;
-  while (curr != nullptr) {
-    cout << curr->id << ". " << curr->nama
+  addressKurir curr = listKurir.first;
+  while (curr != Nil) {
+    cout << curr->info.id << ". " << curr->info.nama
          << " (Transaksi: " << HitungTransaksi(curr) << ")" << endl;
     curr = curr->next;
   }
@@ -795,8 +794,8 @@ static void MenuOptimasiRute(ListKurir listKurir, WarehouseConfig warehouse) {
     return;
   }
 
-  Kurir *kurir = CariKurirByID(listKurir, kurirId);
-  if (kurir == nullptr) {
+  addressKurir kurir = findElm(listKurir, kurirId);
+  if (kurir == Nil) {
     cout << endl << "Kurir dengan ID " << kurirId << " tidak ditemukan!"
          << endl;
     return;
@@ -811,8 +810,8 @@ static void MenuOptimasiRute(ListKurir listKurir, WarehouseConfig warehouse) {
 */
 static void MenuAnalisisBST(ListJenisPengiriman listJP, ListKurir listKurir,
                             WarehouseConfig warehouse) {
-  BSTJarakNode *root;
-  InitBST(root);
+  BinTree root;
+  createTree(root);
   BangunBSTDariMLL(root, listJP, warehouse.latitude, warehouse.longitude);
 
   bool running = true;
@@ -834,31 +833,31 @@ static void MenuAnalisisBST(ListJenisPengiriman listJP, ListKurir listKurir,
     if (BacaInt("Pilih Menu: ", opsi)) {
       switch (opsi) {
       case 1: {
-        if (root == nullptr) {
+        if (isEmpty(root)) {
           cout << endl << "Belum ada transaksi yang terdaftar!" << endl;
         } else {
           cout << endl << "====================================" << endl;
           cout << "PENGIRIMAN TERDEKAT -> TERJAUH" << endl;
           cout << "====================================" << endl;
-          TampilInOrderBST(root, listJP, listKurir);
+          inOrder(root, listJP, listKurir);
         }
         break;
       }
 
       case 2: {
-        if (root == nullptr) {
+        if (isEmpty(root)) {
           cout << endl << "Belum ada transaksi yang terdaftar!" << endl;
         } else {
           cout << endl << "====================================" << endl;
           cout << "PENGIRIMAN TERJAUH -> TERDEKAT" << endl;
           cout << "====================================" << endl;
-          TampilReverseInOrderBST(root, listJP, listKurir);
+          reverseInOrder(root, listJP, listKurir);
         }
         break;
       }
 
       case 3: {
-        if (root == nullptr) {
+        if (isEmpty(root)) {
           cout << endl << "Belum ada transaksi yang terdaftar!" << endl;
         } else {
           double radius = 0.0;
@@ -873,7 +872,7 @@ static void MenuAnalisisBST(ListJenisPengiriman listJP, ListKurir listKurir,
           cout << endl << "====================================" << endl;
           cout << "PENGIRIMAN DALAM RADIUS <= " << radius << " KM" << endl;
           cout << "====================================" << endl;
-          int jumlah = TampilFilterRadiusBST(root, listJP, listKurir, radius);
+          int jumlah = filterRadius(root, listJP, listKurir, radius);
           if (jumlah == 0) {
             cout << "Tidak ada pengiriman dalam radius tersebut." << endl;
           } else {
@@ -884,25 +883,25 @@ static void MenuAnalisisBST(ListJenisPengiriman listJP, ListKurir listKurir,
       }
 
       case 4: {
-        if (root == nullptr) {
+        if (isEmpty(root)) {
           cout << endl << "Belum ada transaksi yang terdaftar!" << endl;
         } else {
-          BSTJarakNode *minNode = FindMinBST(root);
-          BSTJarakNode *maxNode = FindMaxBST(root);
+          addressBST minNode = findMin(root);
+          addressBST maxNode = findMax(root);
 
           cout << endl << "====================================" << endl;
           cout << "PENGIRIMAN TERDEKAT & TERJAUH" << endl;
           cout << "====================================" << endl;
           cout << fixed << setprecision(2);
-          if (minNode != nullptr) {
-            cout << "[Terdekat] TRX-" << minNode->transaksi->id << " - "
-                 << minNode->transaksi->namaPelanggan << " ("
-                 << minNode->jarakDariGudang << " KM)" << endl;
+          if (minNode != Nil) {
+            cout << "[Terdekat] TRX-" << minNode->info.transaksi->info.id
+                 << " - " << minNode->info.transaksi->info.namaPelanggan << " ("
+                 << minNode->info.jarakDariGudang << " KM)" << endl;
           }
-          if (maxNode != nullptr) {
-            cout << "[Terjauh]  TRX-" << maxNode->transaksi->id << " - "
-                 << maxNode->transaksi->namaPelanggan << " ("
-                 << maxNode->jarakDariGudang << " KM)" << endl;
+          if (maxNode != Nil) {
+            cout << "[Terjauh]  TRX-" << maxNode->info.transaksi->info.id
+                 << " - " << maxNode->info.transaksi->info.namaPelanggan << " ("
+                 << maxNode->info.jarakDariGudang << " KM)" << endl;
           }
           cout << "====================================" << endl;
         }
@@ -920,15 +919,15 @@ static void MenuAnalisisBST(ListJenisPengiriman listJP, ListKurir listKurir,
     }
   }
 
-  ClearBST(root);
+  clearTree(root);
 }
 
 int main() {
   ListJenisPengiriman listJenisPengiriman;
-  InitList(listJenisPengiriman);
+  createList(listJenisPengiriman);
 
   ListKurir listKurir;
-  InitList(listKurir);
+  createList(listKurir);
 
   WarehouseConfig warehouse;
   InitWarehouseConfig(warehouse);

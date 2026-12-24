@@ -5,14 +5,48 @@
 
 using namespace std;
 
-/* 
+/*
    I.S. sembarang
-   F.S. Terbentuk BST kosong dengan root = nullptr
+   F.S. Terbentuk BST kosong dengan root = Nil
 */
-void InitBST(BSTJarakNode *&root) {
-  root = nullptr;
+void createTree(BinTree &root) {
+  root = Nil;
 }
 
+/*
+   I.S. root terdefinisi
+   F.S. Mengembalikan true jika tree kosong, false jika tidak
+*/
+bool isEmpty(BinTree root) {
+  return root == Nil;
+}
+
+/*
+   I.S. jarak dan transaksi terdefinisi
+   F.S. Mengembalikan addressBST hasil alokasi node baru
+*/
+addressBST alokasiBST(double jarak, addressTransaksi transaksi) {
+  addressBST P = new NodeBST;
+  P->info.jarakDariGudang = jarak;
+  P->info.transaksi = transaksi;
+  P->left = Nil;
+  P->right = Nil;
+  return P;
+}
+
+/*
+   I.S. P terdefinisi
+   F.S. Memori node BST yang ditunjuk P didealokasi dan P = Nil
+*/
+void dealokasiBST(addressBST &P) {
+  delete P;
+  P = Nil;
+}
+
+/*
+   I.S. jarakA, idA, jarakB, dan idB terdefinisi
+   F.S. Mengembalikan true jika pasangan (jarakA, idA) lebih kecil dari (jarakB, idB)
+*/
 static bool KurangDari(double jarakA, int idA, double jarakB, int idB) {
   if (jarakA != jarakB) {
     return jarakA < jarakB;
@@ -20,200 +54,230 @@ static bool KurangDari(double jarakA, int idA, double jarakB, int idB) {
   return idA < idB;
 }
 
-static void CetakNodeBST(BSTJarakNode *node, ListJenisPengiriman listJP,
+/*
+   I.S. node, listJP, dan listKurir terdefinisi
+   F.S. Mencetak informasi detail transaksi pada node BST beserta jaraknya dari gudang
+*/
+static void CetakNodeBST(addressBST node, ListJenisPengiriman listJP,
                          ListKurir listKurir) {
-  Transaksi *t = node->transaksi;
-  JenisPengiriman *jp = CariJenisPengirimanByID(listJP, t->jenisPengirimanId);
-  Kurir *kurir = CariKurirByID(listKurir, t->kurirId);
+  addressTransaksi t = node->info.transaksi;
+  addressJP jp = findElm(listJP, t->info.jenisPengirimanId);
+  addressKurir kurir = findElm(listKurir, t->info.kurirId);
 
-  string namaJP = (jp != nullptr) ? jp->nama : "-";
-  string namaKurir = (kurir != nullptr) ? kurir->nama : "-";
+  string namaJP = (jp != Nil) ? jp->info.nama : "-";
+  string namaKurir = (kurir != Nil) ? kurir->info.nama : "-";
 
   cout << fixed << setprecision(2);
-  cout << "Jarak dari Gudang : " << node->jarakDariGudang << " KM" << endl;
-  cout << "ID Transaksi      : TRX-" << t->id << endl;
-  cout << "Nama Pelanggan    : " << t->namaPelanggan << endl;
+  cout << "Jarak dari Gudang : " << node->info.jarakDariGudang << " KM" << endl;
+  cout << "ID Transaksi      : TRX-" << t->info.id << endl;
+  cout << "Nama Pelanggan    : " << t->info.namaPelanggan << endl;
   cout << fixed << setprecision(6);
-  cout << "Koordinat         : " << t->latitude << ", " << t->longitude
-       << endl;
+  cout << "Koordinat         : " << t->info.latitude << ", "
+       << t->info.longitude << endl;
   cout << "Jenis Pengiriman  : " << namaJP << endl;
   cout << "Kurir             : " << namaKurir << endl;
   cout << "====================================" << endl;
 }
 
-/* 
-   I.S. root terdefinisi, jarak dan pointer transaksi terdefinisi
-   F.S. Node baru disisipkan ke BST sesuai urutan jarakDariGudang
+/*
+   I.S. root terdefinisi, node P terdefinisi
+   F.S. Node P disisipkan ke BST sesuai urutan jarakDariGudang
 */
-void InsertBST(BSTJarakNode *&root, double jarak, Transaksi *transaksi) {
-  if (transaksi == nullptr) {
+void insertBST(BinTree &root, addressBST P) {
+  if (P == Nil || P->info.transaksi == Nil) {
     return;
   }
 
-  if (root == nullptr) {
-    root = new BSTJarakNode{jarak, transaksi, nullptr, nullptr};
+  if (root == Nil) {
+    root = P;
     return;
   }
 
-  if (KurangDari(jarak, transaksi->id, root->jarakDariGudang,
-                 root->transaksi->id)) {
-    InsertBST(root->left, jarak, transaksi);
+  if (KurangDari(P->info.jarakDariGudang, P->info.transaksi->info.id,
+                 root->info.jarakDariGudang, root->info.transaksi->info.id)) {
+    insertBST(root->left, P);
   } else {
-    InsertBST(root->right, jarak, transaksi);
+    insertBST(root->right, P);
   }
 }
 
-/* 
+/*
    I.S. root, listJP, warehouseLat, dan warehouseLon terdefinisi
    F.S. BST dibangun ulang dari seluruh transaksi pada MLL
 */
-void BangunBSTDariMLL(BSTJarakNode *&root, ListJenisPengiriman listJP,
+void BangunBSTDariMLL(BinTree &root, ListJenisPengiriman listJP,
                       double warehouseLat, double warehouseLon) {
-  ClearBST(root);
+  clearTree(root);
 
-  JenisPengiriman *currJP = listJP.head;
-  while (currJP != nullptr) {
-    Transaksi *currT = currJP->firstTransaksi;
-    while (currT != nullptr) {
-      double jarak = Haversine(warehouseLat, warehouseLon, currT->latitude,
-                               currT->longitude);
-      InsertBST(root, jarak, currT);
+  addressJP currJP = listJP.first;
+  while (currJP != Nil) {
+    addressTransaksi currT = currJP->firstTransaksi;
+    while (currT != Nil) {
+      double jarak = Haversine(warehouseLat, warehouseLon, currT->info.latitude,
+                               currT->info.longitude);
+      addressBST P = alokasiBST(jarak, currT);
+      insertBST(root, P);
       currT = currT->nextJenis;
     }
     currJP = currJP->next;
   }
 }
 
-/* 
+/*
    I.S. root, listJP, dan listKurir terdefinisi
-   F.S. Menampilkan seluruh transaksi terurut dari jarak terdekat ke terjauh
+   F.S. Menampilkan seluruh transaksi terurut dari jarak terdekat ke terjauh (In-Order)
 */
-void TampilInOrderBST(BSTJarakNode *root, ListJenisPengiriman listJP,
-                      ListKurir listKurir) {
-  if (root == nullptr) {
+void inOrder(BinTree root, ListJenisPengiriman listJP, ListKurir listKurir) {
+  if (root == Nil) {
     return;
   }
 
-  TampilInOrderBST(root->left, listJP, listKurir);
+  inOrder(root->left, listJP, listKurir);
   CetakNodeBST(root, listJP, listKurir);
-  TampilInOrderBST(root->right, listJP, listKurir);
+  inOrder(root->right, listJP, listKurir);
 }
 
-/* 
+/*
    I.S. root, listJP, dan listKurir terdefinisi
-   F.S. Menampilkan seluruh transaksi terurut dari jarak terjauh ke terdekat
+   F.S. Menampilkan seluruh transaksi secara Pre-Order (root, left, right)
 */
-void TampilReverseInOrderBST(BSTJarakNode *root, ListJenisPengiriman listJP,
-                             ListKurir listKurir) {
-  if (root == nullptr) {
+void preOrder(BinTree root, ListJenisPengiriman listJP, ListKurir listKurir) {
+  if (root == Nil) {
     return;
   }
 
-  TampilReverseInOrderBST(root->right, listJP, listKurir);
   CetakNodeBST(root, listJP, listKurir);
-  TampilReverseInOrderBST(root->left, listJP, listKurir);
+  preOrder(root->left, listJP, listKurir);
+  preOrder(root->right, listJP, listKurir);
 }
 
-/* 
+/*
+   I.S. root, listJP, dan listKurir terdefinisi
+   F.S. Menampilkan seluruh transaksi secara Post-Order (left, right, root)
+*/
+void postOrder(BinTree root, ListJenisPengiriman listJP, ListKurir listKurir) {
+  if (root == Nil) {
+    return;
+  }
+
+  postOrder(root->left, listJP, listKurir);
+  postOrder(root->right, listJP, listKurir);
+  CetakNodeBST(root, listJP, listKurir);
+}
+
+/*
+   I.S. root, listJP, dan listKurir terdefinisi
+   F.S. Menampilkan seluruh transaksi terurut dari jarak terjauh ke terdekat (Reverse In-Order)
+*/
+void reverseInOrder(BinTree root, ListJenisPengiriman listJP,
+                    ListKurir listKurir) {
+  if (root == Nil) {
+    return;
+  }
+
+  reverseInOrder(root->right, listJP, listKurir);
+  CetakNodeBST(root, listJP, listKurir);
+  reverseInOrder(root->left, listJP, listKurir);
+}
+
+/*
    I.S. root, listJP, listKurir, dan maxRadiusKm terdefinisi
    F.S. Menampilkan transaksi dengan jarakDariGudang <= maxRadiusKm menggunakan pruning BST
 */
-int TampilFilterRadiusBST(BSTJarakNode *root, ListJenisPengiriman listJP,
-                          ListKurir listKurir, double maxRadiusKm) {
-  if (root == nullptr) {
+int filterRadius(BinTree root, ListJenisPengiriman listJP, ListKurir listKurir,
+                 double maxRadiusKm) {
+  if (root == Nil) {
     return 0;
   }
 
   int count = 0;
-  count += TampilFilterRadiusBST(root->left, listJP, listKurir, maxRadiusKm);
+  count += filterRadius(root->left, listJP, listKurir, maxRadiusKm);
 
-  if (root->jarakDariGudang <= maxRadiusKm) {
+  if (root->info.jarakDariGudang <= maxRadiusKm) {
     CetakNodeBST(root, listJP, listKurir);
     count++;
-    count += TampilFilterRadiusBST(root->right, listJP, listKurir, maxRadiusKm);
+    count += filterRadius(root->right, listJP, listKurir, maxRadiusKm);
   }
 
   return count;
 }
 
-/* 
+/*
    I.S. root terdefinisi
-   F.S. Mengembalikan node dengan jarak minimum (leftmost)
+   F.S. Mengembalikan addressBST dengan jarak minimum (leftmost)
 */
-BSTJarakNode *FindMinBST(BSTJarakNode *root) {
-  if (root == nullptr) {
-    return nullptr;
+addressBST findMin(BinTree root) {
+  if (root == Nil) {
+    return Nil;
   }
-  BSTJarakNode *curr = root;
-  while (curr->left != nullptr) {
+  addressBST curr = root;
+  while (curr->left != Nil) {
     curr = curr->left;
   }
   return curr;
 }
 
-/* 
+/*
    I.S. root terdefinisi
-   F.S. Mengembalikan node dengan jarak maksimum (rightmost)
+   F.S. Mengembalikan addressBST dengan jarak maksimum (rightmost)
 */
-BSTJarakNode *FindMaxBST(BSTJarakNode *root) {
-  if (root == nullptr) {
-    return nullptr;
+addressBST findMax(BinTree root) {
+  if (root == Nil) {
+    return Nil;
   }
-  BSTJarakNode *curr = root;
-  while (curr->right != nullptr) {
+  addressBST curr = root;
+  while (curr->right != Nil) {
     curr = curr->right;
   }
   return curr;
 }
 
-/* 
+/*
    I.S. root, jarak, dan transaksiId terdefinisi
    F.S. Menghapus node dari BST (0, 1, atau 2 anak) tanpa menghapus node Transaksi MLL
 */
-bool HapusNodeBST(BSTJarakNode *&root, double jarak, int transaksiId) {
-  if (root == nullptr) {
+bool deleteBST(BinTree &root, double jarak, int transaksiId) {
+  if (root == Nil) {
     return false;
   }
 
-  if (root->transaksi->id == transaksiId && root->jarakDariGudang == jarak) {
-    if (root->left == nullptr && root->right == nullptr) {
-      delete root;
-      root = nullptr;
-    } else if (root->left == nullptr) {
-      BSTJarakNode *temp = root;
+  if (root->info.transaksi->info.id == transaksiId &&
+      root->info.jarakDariGudang == jarak) {
+    if (root->left == Nil && root->right == Nil) {
+      dealokasiBST(root);
+    } else if (root->left == Nil) {
+      addressBST temp = root;
       root = root->right;
-      delete temp;
-    } else if (root->right == nullptr) {
-      BSTJarakNode *temp = root;
+      dealokasiBST(temp);
+    } else if (root->right == Nil) {
+      addressBST temp = root;
       root = root->left;
-      delete temp;
+      dealokasiBST(temp);
     } else {
-      BSTJarakNode *successor = FindMinBST(root->right);
-      root->jarakDariGudang = successor->jarakDariGudang;
-      root->transaksi = successor->transaksi;
-      HapusNodeBST(root->right, successor->jarakDariGudang,
-                   successor->transaksi->id);
+      addressBST successor = findMin(root->right);
+      root->info = successor->info;
+      deleteBST(root->right, successor->info.jarakDariGudang,
+                successor->info.transaksi->info.id);
     }
     return true;
   }
 
-  if (KurangDari(jarak, transaksiId, root->jarakDariGudang,
-                 root->transaksi->id)) {
-    return HapusNodeBST(root->left, jarak, transaksiId);
+  if (KurangDari(jarak, transaksiId, root->info.jarakDariGudang,
+                 root->info.transaksi->info.id)) {
+    return deleteBST(root->left, jarak, transaksiId);
   }
-  return HapusNodeBST(root->right, jarak, transaksiId);
+  return deleteBST(root->right, jarak, transaksiId);
 }
 
-/* 
+/*
    I.S. root terdefinisi
-   F.S. Seluruh node BST didealokasi, root = nullptr
+   F.S. Seluruh node BST didealokasi, root = Nil
 */
-void ClearBST(BSTJarakNode *&root) {
-  if (root == nullptr) {
+void clearTree(BinTree &root) {
+  if (root == Nil) {
     return;
   }
-  ClearBST(root->left);
-  ClearBST(root->right);
-  delete root;
-  root = nullptr;
+  clearTree(root->left);
+  clearTree(root->right);
+  dealokasiBST(root);
 }

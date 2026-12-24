@@ -5,121 +5,142 @@
 
 using namespace std;
 
-/* 
-   I.S. parent dan node transaksi terdefinisi
-   F.S. Menyisipkan node transaksi ke akhir jalur JenisPengiriman (nextJenis)
+/*
+   I.S. x terdefinisi
+   F.S. Mengembalikan addressTransaksi hasil alokasi node baru dengan info = x
 */
-static void SisipkanKeJalurJenis(JenisPengiriman *parent, Transaksi *node) {
-  node->nextJenis = nullptr;
-  if (parent->firstTransaksi == nullptr) {
-    parent->firstTransaksi = node;
+addressTransaksi alokasiTransaksi(infotypeTransaksi x) {
+  addressTransaksi P = new Transaksi;
+  P->info = x;
+  P->nextJenis = Nil;
+  P->nextKurir = Nil;
+  return P;
+}
+
+/*
+   I.S. P terdefinisi
+   F.S. Memori node transaksi yang ditunjuk P didealokasi dan P = Nil
+*/
+void dealokasiTransaksi(addressTransaksi &P) {
+  delete P;
+  P = Nil;
+}
+
+/*
+   I.S. parent dan P terdefinisi
+   F.S. Menyisipkan node P ke akhir jalur JenisPengiriman (nextJenis)
+*/
+void insertLastJenis(addressJP parent, addressTransaksi P) {
+  P->nextJenis = Nil;
+  if (parent->firstTransaksi == Nil) {
+    parent->firstTransaksi = P;
   } else {
-    Transaksi *curr = parent->firstTransaksi;
-    while (curr->nextJenis != nullptr) {
+    addressTransaksi curr = parent->firstTransaksi;
+    while (curr->nextJenis != Nil) {
       curr = curr->nextJenis;
     }
-    curr->nextJenis = node;
+    curr->nextJenis = P;
   }
 }
 
-/* 
-   I.S. parent dan node transaksi terdefinisi
-   F.S. Menyisipkan node transaksi ke akhir jalur Kurir (nextKurir)
+/*
+   I.S. parent dan P terdefinisi
+   F.S. Menyisipkan node P ke akhir jalur Kurir (nextKurir)
 */
-static void SisipkanKeJalurKurir(Kurir *parent, Transaksi *node) {
-  node->nextKurir = nullptr;
-  if (parent->firstTransaksi == nullptr) {
-    parent->firstTransaksi = node;
+void insertLastKurir(addressKurir parent, addressTransaksi P) {
+  P->nextKurir = Nil;
+  if (parent->firstTransaksi == Nil) {
+    parent->firstTransaksi = P;
   } else {
-    Transaksi *curr = parent->firstTransaksi;
-    while (curr->nextKurir != nullptr) {
+    addressTransaksi curr = parent->firstTransaksi;
+    while (curr->nextKurir != Nil) {
       curr = curr->nextKurir;
     }
-    curr->nextKurir = node;
+    curr->nextKurir = P;
   }
 }
 
-/* 
+/*
    I.S. parent dan target transaksi terdefinisi
-   F.S. Melepaskan node transaksi dari jalur JenisPengiriman (nextJenis) tanpa menghapus node
+   F.S. Melepaskan node target dari jalur JenisPengiriman (nextJenis) tanpa menghapus node
 */
-static void LepasDariJalurJenis(JenisPengiriman *parent, Transaksi *target) {
-  if (parent == nullptr || target == nullptr) {
+void deleteTransaksiJenis(addressJP parent, addressTransaksi target) {
+  if (parent == Nil || target == Nil) {
     return;
   }
-  Transaksi *curr = parent->firstTransaksi;
-  Transaksi *prev = nullptr;
+  addressTransaksi curr = parent->firstTransaksi;
+  addressTransaksi prec = Nil;
   bool found = false;
 
-  while (curr != nullptr && !found) {
+  while (curr != Nil && !found) {
     if (curr == target) {
       found = true;
     } else {
-      prev = curr;
+      prec = curr;
       curr = curr->nextJenis;
     }
   }
 
   if (found) {
-    if (prev == nullptr) {
+    if (prec == Nil) {
       parent->firstTransaksi = target->nextJenis;
     } else {
-      prev->nextJenis = target->nextJenis;
+      prec->nextJenis = target->nextJenis;
     }
-    target->nextJenis = nullptr;
+    target->nextJenis = Nil;
   }
 }
 
-/* 
+/*
    I.S. parent dan target transaksi terdefinisi
-   F.S. Melepaskan node transaksi dari jalur Kurir (nextKurir) tanpa menghapus node
+   F.S. Melepaskan node target dari jalur Kurir (nextKurir) tanpa menghapus node
 */
-static void LepasDariJalurKurir(Kurir *parent, Transaksi *target) {
-  if (parent == nullptr || target == nullptr) {
+void deleteTransaksiKurir(addressKurir parent, addressTransaksi target) {
+  if (parent == Nil || target == Nil) {
     return;
   }
-  Transaksi *curr = parent->firstTransaksi;
-  Transaksi *prev = nullptr;
+  addressTransaksi curr = parent->firstTransaksi;
+  addressTransaksi prec = Nil;
   bool found = false;
 
-  while (curr != nullptr && !found) {
+  while (curr != Nil && !found) {
     if (curr == target) {
       found = true;
     } else {
-      prev = curr;
+      prec = curr;
       curr = curr->nextKurir;
     }
   }
 
   if (found) {
-    if (prev == nullptr) {
+    if (prec == Nil) {
       parent->firstTransaksi = target->nextKurir;
     } else {
-      prev->nextKurir = target->nextKurir;
+      prec->nextKurir = target->nextKurir;
     }
-    target->nextKurir = nullptr;
+    target->nextKurir = Nil;
   }
 }
 
-/* 
+/*
    I.S. pointer transaksi t, namaJenisPengiriman, dan namaKurir terdefinisi
    F.S. Mencetak detail satu node transaksi ke layar
 */
-static void CetakDetailTransaksi(Transaksi *t, string namaJenisPengiriman,
+static void CetakDetailTransaksi(addressTransaksi t, string namaJenisPengiriman,
                                  string namaKurir) {
   cout << fixed << setprecision(6);
-  cout << "ID Transaksi     : " << t->id << endl;
-  cout << "Nama Pelanggan   : " << t->namaPelanggan << endl;
-  cout << "Latitude         : " << t->latitude << endl;
-  cout << "Longitude        : " << t->longitude << endl;
+  cout << "ID Transaksi     : " << t->info.id << endl;
+  cout << "Nama Pelanggan   : " << t->info.namaPelanggan << endl;
+  cout << "Latitude         : " << t->info.latitude << endl;
+  cout << "Longitude        : " << t->info.longitude << endl;
   cout << "Jenis Pengiriman : " << namaJenisPengiriman
-       << " (ID: " << t->jenisPengirimanId << ")" << endl;
-  cout << "Kurir            : " << namaKurir << " (ID: " << t->kurirId << ")"
-       << endl;
+       << " (ID: " << t->info.jenisPengirimanId << ")" << endl;
+  cout << "Kurir            : " << namaKurir << " (ID: " << t->info.kurirId
+       << ")" << endl;
   cout << "====================================" << endl;
 }
 
-/* 
+/*
    I.S. Terdefinisi latitude dan longitude
    F.S. Mengembalikan true jika latitude dalam [-90, 90] dan longitude dalam [-180, 180]
 */
@@ -128,7 +149,54 @@ bool ValidasiKoordinat(double latitude, double longitude) {
           longitude <= 180.0);
 }
 
-/* 
+/*
+   I.S. listJP dan id terdefinisi
+   F.S. Mengembalikan addressTransaksi dengan info.id == id, atau Nil jika tidak ditemukan
+*/
+addressTransaksi findElmTransaksi(ListJenisPengiriman listJP, int id) {
+  addressJP currJP = listJP.first;
+  addressTransaksi found = Nil;
+
+  while (currJP != Nil && found == Nil) {
+    addressTransaksi currT = currJP->firstTransaksi;
+    while (currT != Nil && found == Nil) {
+      if (currT->info.id == id) {
+        found = currT;
+      } else {
+        currT = currT->nextJenis;
+      }
+    }
+    currJP = currJP->next;
+  }
+
+  return found;
+}
+
+/*
+   I.S. listJP dan namaPelanggan terdefinisi
+   F.S. Mengembalikan addressTransaksi pertama dengan info.namaPelanggan == namaPelanggan, atau Nil
+*/
+addressTransaksi findElmTransaksiByNama(ListJenisPengiriman listJP,
+                                        string namaPelanggan) {
+  addressJP currJP = listJP.first;
+  addressTransaksi found = Nil;
+
+  while (currJP != Nil && found == Nil) {
+    addressTransaksi currT = currJP->firstTransaksi;
+    while (currT != Nil && found == Nil) {
+      if (currT->info.namaPelanggan == namaPelanggan) {
+        found = currT;
+      } else {
+        currT = currT->nextJenis;
+      }
+    }
+    currJP = currJP->next;
+  }
+
+  return found;
+}
+
+/*
    I.S. listJP, listKurir, data transaksi, dan nextId terdefinisi
    F.S. Satu node transaksi dibuat dan dihubungkan ke kedua jalur MLL (nextJenis & nextKurir)
 */
@@ -139,23 +207,23 @@ int TambahTransaksi(ListJenisPengiriman &listJP, ListKurir &listKurir,
     return -1;
   }
 
-  JenisPengiriman *jp = CariJenisPengirimanByID(listJP, jenisPengirimanId);
-  if (jp == nullptr) {
+  addressJP jp = findElm(listJP, jenisPengirimanId);
+  if (jp == Nil) {
     return -1;
   }
 
-  Kurir *kurir = CariKurirByID(listKurir, kurirId);
-  if (kurir == nullptr) {
+  addressKurir kurir = findElm(listKurir, kurirId);
+  if (kurir == Nil) {
     return -1;
   }
 
   int maxId = 0;
-  JenisPengiriman *currJP = listJP.head;
-  while (currJP != nullptr) {
-    Transaksi *currT = currJP->firstTransaksi;
-    while (currT != nullptr) {
-      if (currT->id > maxId) {
-        maxId = currT->id;
+  addressJP currJP = listJP.first;
+  while (currJP != Nil) {
+    addressTransaksi currT = currJP->firstTransaksi;
+    while (currT != Nil) {
+      if (currT->info.id > maxId) {
+        maxId = currT->info.id;
       }
       currT = currT->nextJenis;
     }
@@ -165,21 +233,16 @@ int TambahTransaksi(ListJenisPengiriman &listJP, ListKurir &listKurir,
   int id = (nextId > maxId) ? nextId : (maxId + 1);
   nextId = id + 1;
 
-  Transaksi *baru = new Transaksi{id,
-                                  namaPelanggan,
-                                  latitude,
-                                  longitude,
-                                  jenisPengirimanId,
-                                  kurirId,
-                                  nullptr,
-                                  nullptr};
+  infotypeTransaksi x = {id,       namaPelanggan,     latitude,
+                         longitude, jenisPengirimanId, kurirId};
+  addressTransaksi baru = alokasiTransaksi(x);
 
-  SisipkanKeJalurJenis(jp, baru);
-  SisipkanKeJalurKurir(kurir, baru);
+  insertLastJenis(jp, baru);
+  insertLastKurir(kurir, baru);
   return id;
 }
 
-/* 
+/*
    I.S. listJP, listKurir, id, dan data transaksi terdefinisi
    F.S. Satu node transaksi dibuat dan dihubungkan ke kedua jalur MLL (nextJenis & nextKurir)
 */
@@ -187,7 +250,7 @@ bool TambahTransaksiDenganID(ListJenisPengiriman &listJP, ListKurir &listKurir,
                              int id, string namaPelanggan, double latitude,
                              double longitude, int jenisPengirimanId,
                              int kurirId) {
-  if (id <= 0 || CariTransaksiByID(listJP, id) != nullptr) {
+  if (id <= 0 || findElmTransaksi(listJP, id) != Nil) {
     return false;
   }
 
@@ -195,100 +258,48 @@ bool TambahTransaksiDenganID(ListJenisPengiriman &listJP, ListKurir &listKurir,
     return false;
   }
 
-  JenisPengiriman *jp = CariJenisPengirimanByID(listJP, jenisPengirimanId);
-  if (jp == nullptr) {
+  addressJP jp = findElm(listJP, jenisPengirimanId);
+  if (jp == Nil) {
     return false;
   }
 
-  Kurir *kurir = CariKurirByID(listKurir, kurirId);
-  if (kurir == nullptr) {
+  addressKurir kurir = findElm(listKurir, kurirId);
+  if (kurir == Nil) {
     return false;
   }
 
-  Transaksi *baru = new Transaksi{id,
-                                  namaPelanggan,
-                                  latitude,
-                                  longitude,
-                                  jenisPengirimanId,
-                                  kurirId,
-                                  nullptr,
-                                  nullptr};
+  infotypeTransaksi x = {id,       namaPelanggan,     latitude,
+                         longitude, jenisPengirimanId, kurirId};
+  addressTransaksi baru = alokasiTransaksi(x);
 
-  SisipkanKeJalurJenis(jp, baru);
-  SisipkanKeJalurKurir(kurir, baru);
+  insertLastJenis(jp, baru);
+  insertLastKurir(kurir, baru);
   return true;
 }
 
-/* 
-   I.S. listJP dan id terdefinisi
-   F.S. Mengembalikan pointer ke transaksi dengan id yang dicari, atau nullptr jika tidak ditemukan
-*/
-Transaksi *CariTransaksiByID(ListJenisPengiriman listJP, int id) {
-  JenisPengiriman *currJP = listJP.head;
-  Transaksi *found = nullptr;
-
-  while (currJP != nullptr && found == nullptr) {
-    Transaksi *currT = currJP->firstTransaksi;
-    while (currT != nullptr && found == nullptr) {
-      if (currT->id == id) {
-        found = currT;
-      } else {
-        currT = currT->nextJenis;
-      }
-    }
-    currJP = currJP->next;
-  }
-
-  return found;
-}
-
-/* 
-   I.S. listJP dan namaPelanggan terdefinisi
-   F.S. Mengembalikan pointer ke transaksi pertama dengan namaPelanggan yang dicari, atau nullptr
-*/
-Transaksi *CariTransaksiByNama(ListJenisPengiriman listJP,
-                               string namaPelanggan) {
-  JenisPengiriman *currJP = listJP.head;
-  Transaksi *found = nullptr;
-
-  while (currJP != nullptr && found == nullptr) {
-    Transaksi *currT = currJP->firstTransaksi;
-    while (currT != nullptr && found == nullptr) {
-      if (currT->namaPelanggan == namaPelanggan) {
-        found = currT;
-      } else {
-        currT = currT->nextJenis;
-      }
-    }
-    currJP = currJP->next;
-  }
-
-  return found;
-}
-
-/* 
+/*
    I.S. listJP, listKurir, dan namaPelanggan terdefinisi
    F.S. Menampilkan seluruh transaksi yang memiliki namaPelanggan tersebut
 */
 void TampilCariTransaksiByNama(ListJenisPengiriman listJP, ListKurir listKurir,
                                string namaPelanggan) {
-  JenisPengiriman *currJP = listJP.head;
+  addressJP currJP = listJP.first;
   bool ada = false;
 
-  while (currJP != nullptr) {
-    Transaksi *currT = currJP->firstTransaksi;
-    while (currT != nullptr) {
-      if (currT->namaPelanggan == namaPelanggan) {
+  while (currJP != Nil) {
+    addressTransaksi currT = currJP->firstTransaksi;
+    while (currT != Nil) {
+      if (currT->info.namaPelanggan == namaPelanggan) {
         if (!ada) {
           cout << endl << "====================================" << endl;
           cout << "HASIL PENCARIAN TRANSAKSI" << endl;
           cout << "====================================" << endl;
           ada = true;
         }
-        Kurir *kurir = CariKurirByID(listKurir, currT->kurirId);
+        addressKurir kurir = findElm(listKurir, currT->info.kurirId);
         string namaKurir =
-            (kurir != nullptr) ? kurir->nama : "(Kurir Tidak Ditemukan)";
-        CetakDetailTransaksi(currT, currJP->nama, namaKurir);
+            (kurir != Nil) ? kurir->info.nama : "(Kurir Tidak Ditemukan)";
+        CetakDetailTransaksi(currT, currJP->info.nama, namaKurir);
       }
       currT = currT->nextJenis;
     }
@@ -302,27 +313,27 @@ void TampilCariTransaksiByNama(ListJenisPengiriman listJP, ListKurir listKurir,
   }
 }
 
-/* 
+/*
    I.S. listJP dan listKurir terdefinisi
    F.S. Menampilkan seluruh transaksi dari semua jenis pengiriman
 */
 void TampilTransaksi(ListJenisPengiriman listJP, ListKurir listKurir) {
-  JenisPengiriman *currJP = listJP.head;
+  addressJP currJP = listJP.first;
   bool ada = false;
 
-  while (currJP != nullptr) {
-    Transaksi *currT = currJP->firstTransaksi;
-    while (currT != nullptr) {
+  while (currJP != Nil) {
+    addressTransaksi currT = currJP->firstTransaksi;
+    while (currT != Nil) {
       if (!ada) {
         cout << endl << "====================================" << endl;
         cout << "DAFTAR SELURUH TRANSAKSI" << endl;
         cout << "====================================" << endl;
         ada = true;
       }
-      Kurir *kurir = CariKurirByID(listKurir, currT->kurirId);
+      addressKurir kurir = findElm(listKurir, currT->info.kurirId);
       string namaKurir =
-          (kurir != nullptr) ? kurir->nama : "(Kurir Tidak Ditemukan)";
-      CetakDetailTransaksi(currT, currJP->nama, namaKurir);
+          (kurir != Nil) ? kurir->info.nama : "(Kurir Tidak Ditemukan)";
+      CetakDetailTransaksi(currT, currJP->info.nama, namaKurir);
       currT = currT->nextJenis;
     }
     currJP = currJP->next;
@@ -333,80 +344,79 @@ void TampilTransaksi(ListJenisPengiriman listJP, ListKurir listKurir) {
   }
 }
 
-/* 
+/*
    I.S. listJP, listKurir, dan jenisPengirimanId terdefinisi
    F.S. Menampilkan transaksi pada jalur nextJenis milik JenisPengiriman yang dipilih
 */
 void TampilTransaksiByJenisPengiriman(ListJenisPengiriman listJP,
                                       ListKurir listKurir,
                                       int jenisPengirimanId) {
-  JenisPengiriman *jp = CariJenisPengirimanByID(listJP, jenisPengirimanId);
-  if (jp == nullptr) {
+  addressJP jp = findElm(listJP, jenisPengirimanId);
+  if (jp == Nil) {
     cout << endl
          << "Jenis pengiriman dengan ID " << jenisPengirimanId
          << " tidak ditemukan!" << endl;
     return;
   }
 
-  if (jp->firstTransaksi == nullptr) {
+  if (jp->firstTransaksi == Nil) {
     cout << endl
-         << "Belum ada transaksi untuk jenis pengiriman \"" << jp->nama
+         << "Belum ada transaksi untuk jenis pengiriman \"" << jp->info.nama
          << "\"!" << endl;
     return;
   }
 
   cout << endl << "====================================" << endl;
-  cout << "TRANSAKSI - " << jp->nama << endl;
+  cout << "TRANSAKSI - " << jp->info.nama << endl;
   cout << "====================================" << endl;
 
-  Transaksi *currT = jp->firstTransaksi;
-  while (currT != nullptr) {
-    Kurir *kurir = CariKurirByID(listKurir, currT->kurirId);
+  addressTransaksi currT = jp->firstTransaksi;
+  while (currT != Nil) {
+    addressKurir kurir = findElm(listKurir, currT->info.kurirId);
     string namaKurir =
-        (kurir != nullptr) ? kurir->nama : "(Kurir Tidak Ditemukan)";
-    CetakDetailTransaksi(currT, jp->nama, namaKurir);
+        (kurir != Nil) ? kurir->info.nama : "(Kurir Tidak Ditemukan)";
+    CetakDetailTransaksi(currT, jp->info.nama, namaKurir);
     currT = currT->nextJenis;
   }
 }
 
-/* 
+/*
    I.S. listJP, listKurir, dan kurirId terdefinisi
    F.S. Menampilkan seluruh transaksi yang ditangani oleh Kurir melalui jalur nextKurir
 */
 void TampilTransaksiByKurir(ListJenisPengiriman listJP, ListKurir listKurir,
                             int kurirId) {
-  Kurir *kurir = CariKurirByID(listKurir, kurirId);
-  if (kurir == nullptr) {
+  addressKurir kurir = findElm(listKurir, kurirId);
+  if (kurir == Nil) {
     cout << endl
          << "Kurir dengan ID " << kurirId << " tidak ditemukan!" << endl;
     return;
   }
 
-  if (kurir->firstTransaksi == nullptr) {
+  if (kurir->firstTransaksi == Nil) {
     cout << endl
-         << "Belum ada transaksi yang ditangani oleh kurir \"" << kurir->nama
-         << "\"!" << endl;
+         << "Belum ada transaksi yang ditangani oleh kurir \""
+         << kurir->info.nama << "\"!" << endl;
     return;
   }
 
   cout << endl << "====================================" << endl;
-  cout << "TRANSAKSI KURIR - " << kurir->nama << endl;
+  cout << "TRANSAKSI KURIR - " << kurir->info.nama << endl;
   cout << "====================================" << endl;
 
-  Transaksi *currT = kurir->firstTransaksi;
-  while (currT != nullptr) {
-    JenisPengiriman *jp =
-        CariJenisPengirimanByID(listJP, currT->jenisPengirimanId);
-    string namaJP = (jp != nullptr) ? jp->nama : "(Jenis Tidak Ditemukan)";
-    CetakDetailTransaksi(currT, namaJP, kurir->nama);
+  addressTransaksi currT = kurir->firstTransaksi;
+  while (currT != Nil) {
+    addressJP jp = findElm(listJP, currT->info.jenisPengirimanId);
+    string namaJP =
+        (jp != Nil) ? jp->info.nama : "(Jenis Tidak Ditemukan)";
+    CetakDetailTransaksi(currT, namaJP, kurir->info.nama);
     currT = currT->nextKurir;
   }
 }
 
-/* 
+/*
    I.S. listJP, listKurir, id, dan data baru terdefinisi
-   F.S. Data transaksi diperbarui. Jika jenisPengirimanId berubah, node dipindahkan pada jalur nextJenis.
-        Jika kurirId berubah, node dipindahkan pada jalur nextKurir. Tidak membuat node baru.
+   F.S. Data transaksi diperbarui dan dipindahkan jalurnya jika parent berubah tanpa membuat node baru
 */
 bool UbahTransaksi(ListJenisPengiriman &listJP, ListKurir &listKurir, int id,
                    string namaPelanggan, double latitude, double longitude,
@@ -415,93 +425,89 @@ bool UbahTransaksi(ListJenisPengiriman &listJP, ListKurir &listKurir, int id,
     return false;
   }
 
-  JenisPengiriman *newJP =
-      CariJenisPengirimanByID(listJP, jenisPengirimanIdBaru);
-  if (newJP == nullptr) {
+  addressJP newJP = findElm(listJP, jenisPengirimanIdBaru);
+  if (newJP == Nil) {
     return false;
   }
 
-  Kurir *newKurir = CariKurirByID(listKurir, kurirIdBaru);
-  if (newKurir == nullptr) {
+  addressKurir newKurir = findElm(listKurir, kurirIdBaru);
+  if (newKurir == Nil) {
     return false;
   }
 
-  Transaksi *target = CariTransaksiByID(listJP, id);
-  if (target == nullptr) {
+  addressTransaksi target = findElmTransaksi(listJP, id);
+  if (target == Nil) {
     return false;
   }
 
-  JenisPengiriman *oldJP =
-      CariJenisPengirimanByID(listJP, target->jenisPengirimanId);
-  Kurir *oldKurir = CariKurirByID(listKurir, target->kurirId);
+  addressJP oldJP = findElm(listJP, target->info.jenisPengirimanId);
+  addressKurir oldKurir = findElm(listKurir, target->info.kurirId);
 
-  target->namaPelanggan = namaPelanggan;
-  target->latitude = latitude;
-  target->longitude = longitude;
+  target->info.namaPelanggan = namaPelanggan;
+  target->info.latitude = latitude;
+  target->info.longitude = longitude;
 
-  if (oldJP == nullptr || oldJP->id != newJP->id) {
-    LepasDariJalurJenis(oldJP, target);
-    target->jenisPengirimanId = newJP->id;
-    SisipkanKeJalurJenis(newJP, target);
+  if (oldJP == Nil || oldJP->info.id != newJP->info.id) {
+    deleteTransaksiJenis(oldJP, target);
+    target->info.jenisPengirimanId = newJP->info.id;
+    insertLastJenis(newJP, target);
   }
 
-  if (oldKurir == nullptr || oldKurir->id != newKurir->id) {
-    LepasDariJalurKurir(oldKurir, target);
-    target->kurirId = newKurir->id;
-    SisipkanKeJalurKurir(newKurir, target);
+  if (oldKurir == Nil || oldKurir->info.id != newKurir->info.id) {
+    deleteTransaksiKurir(oldKurir, target);
+    target->info.kurirId = newKurir->info.id;
+    insertLastKurir(newKurir, target);
   }
 
   return true;
 }
 
-/* 
+/*
    I.S. listJP, listKurir, dan id terdefinisi
-   F.S. Jika ditemukan, node transaksi dilepas dari kedua jalur MLL (nextJenis & nextKurir)
-        lalu didealokasi tepat satu kali.
+   F.S. Jika ditemukan, node transaksi dilepas dari kedua jalur MLL lalu didealokasi tepat satu kali
 */
 bool HapusTransaksi(ListJenisPengiriman &listJP, ListKurir &listKurir, int id) {
-  Transaksi *target = CariTransaksiByID(listJP, id);
-  if (target == nullptr) {
+  addressTransaksi target = findElmTransaksi(listJP, id);
+  if (target == Nil) {
     return false;
   }
 
-  JenisPengiriman *jp =
-      CariJenisPengirimanByID(listJP, target->jenisPengirimanId);
-  Kurir *kurir = CariKurirByID(listKurir, target->kurirId);
+  addressJP jp = findElm(listJP, target->info.jenisPengirimanId);
+  addressKurir kurir = findElm(listKurir, target->info.kurirId);
 
-  LepasDariJalurJenis(jp, target);
-  LepasDariJalurKurir(kurir, target);
+  deleteTransaksiJenis(jp, target);
+  deleteTransaksiKurir(kurir, target);
 
-  delete target;
+  dealokasiTransaksi(target);
   return true;
 }
 
-/* 
+/*
    I.S. Pointer jp terdefinisi
-   F.S. Seluruh node transaksi pada jalur nextJenis milik jp didealokasi, jp->firstTransaksi = nullptr
+   F.S. Seluruh node transaksi pada jalur nextJenis milik jp didealokasi, jp->firstTransaksi = Nil
 */
-void ClearTransaksi(JenisPengiriman *jp) {
-  if (jp == nullptr) {
+void ClearTransaksi(addressJP jp) {
+  if (jp == Nil) {
     return;
   }
 
-  Transaksi *curr = jp->firstTransaksi;
-  while (curr != nullptr) {
-    Transaksi *next = curr->nextJenis;
-    delete curr;
+  addressTransaksi curr = jp->firstTransaksi;
+  while (curr != Nil) {
+    addressTransaksi next = curr->nextJenis;
+    dealokasiTransaksi(curr);
     curr = next;
   }
-  jp->firstTransaksi = nullptr;
+  jp->firstTransaksi = Nil;
 }
 
-/* 
+/*
    I.S. semuaTransaksi, ruteSementara, dikunjungi, index, total, koordinat gudang, dan jarakMinimum terdefinisi
    F.S. Mencari rute pengantaran paling efisien dengan Brute Force Open Route TSP secara rekursif
 */
-static void CariRuteOptimal(Transaksi *semuaTransaksi[],
-                            Transaksi *ruteSementara[], bool dikunjungi[],
+static void CariRuteOptimal(addressTransaksi semuaTransaksi[],
+                            addressTransaksi ruteSementara[], bool dikunjungi[],
                             int index, int total, double latGudang,
-                            double lonGudang, Transaksi *ruteTerbaik[],
+                            double lonGudang, addressTransaksi ruteTerbaik[],
                             double &jarakMinimum) {
   if (index == total) {
     double totalJarak = 0.0;
@@ -511,10 +517,10 @@ static void CariRuteOptimal(Transaksi *semuaTransaksi[],
     int i = 0;
     while (i < total) {
       totalJarak += Haversine(latSebelumnya, lonSebelumnya,
-                              ruteSementara[i]->latitude,
-                              ruteSementara[i]->longitude);
-      latSebelumnya = ruteSementara[i]->latitude;
-      lonSebelumnya = ruteSementara[i]->longitude;
+                              ruteSementara[i]->info.latitude,
+                              ruteSementara[i]->info.longitude);
+      latSebelumnya = ruteSementara[i]->info.latitude;
+      lonSebelumnya = ruteSementara[i]->info.longitude;
       i++;
     }
 
@@ -542,13 +548,13 @@ static void CariRuteOptimal(Transaksi *semuaTransaksi[],
   }
 }
 
-/* 
+/*
    I.S. Pointer kurir, warehouseLat, dan warehouseLon terdefinisi
    F.S. Menjalankan optimasi rute Brute Force (Open Route) untuk transaksi milik kurir
-        melalui jalur Kurir.firstTransaksi -> nextKurir dan menampilkan hasil optimasi.
 */
-void OptimasiRuteKurir(Kurir *kurir, double warehouseLat, double warehouseLon) {
-  if (kurir == nullptr) {
+void OptimasiRuteKurir(addressKurir kurir, double warehouseLat,
+                       double warehouseLon) {
+  if (kurir == Nil) {
     cout << endl << "Kurir tidak valid!" << endl;
     return;
   }
@@ -562,30 +568,38 @@ void OptimasiRuteKurir(Kurir *kurir, double warehouseLat, double warehouseLon) {
   }
 
   int total = 0;
-  Transaksi *curr = kurir->firstTransaksi;
-  while (curr != nullptr) {
-    if (!ValidasiKoordinat(curr->latitude, curr->longitude)) {
+  bool semuaValid = true;
+  addressTransaksi curr = kurir->firstTransaksi;
+  while (curr != Nil && semuaValid) {
+    if (!ValidasiKoordinat(curr->info.latitude, curr->info.longitude)) {
       cout << endl
-           << "Optimasi dibatalkan! Transaksi ID " << curr->id << " ("
-           << curr->namaPelanggan << ") memiliki koordinat tidak valid ("
-           << curr->latitude << ", " << curr->longitude << ")." << endl;
-      return;
+           << "Optimasi dibatalkan! Transaksi ID " << curr->info.id << " ("
+           << curr->info.namaPelanggan << ") memiliki koordinat tidak valid ("
+           << curr->info.latitude << ", " << curr->info.longitude << ")."
+           << endl;
+      semuaValid = false;
+    } else {
+      total++;
+      curr = curr->nextKurir;
     }
-    total++;
-    curr = curr->nextKurir;
+  }
+
+  if (!semuaValid) {
+    return;
   }
 
   if (total == 0) {
     cout << endl
-         << "Kurir \"" << kurir->nama << "\" belum memiliki transaksi." << endl;
+         << "Kurir \"" << kurir->info.nama << "\" belum memiliki transaksi."
+         << endl;
     return;
   }
 
   const int MAX_BRUTE_FORCE = 10;
   if (total > MAX_BRUTE_FORCE) {
     cout << endl
-         << "Peringatan: Kurir \"" << kurir->nama << "\" memiliki " << total
-         << " transaksi." << endl;
+         << "Peringatan: Kurir \"" << kurir->info.nama << "\" memiliki "
+         << total << " transaksi." << endl;
     cout << "Algoritma Brute Force memiliki kompleksitas O(n!) sehingga "
             "dibatasi maksimal "
          << MAX_BRUTE_FORCE << " tujuan agar program tidak hang." << endl;
@@ -594,17 +608,17 @@ void OptimasiRuteKurir(Kurir *kurir, double warehouseLat, double warehouseLon) {
     return;
   }
 
-  Transaksi **semuaTransaksi = new Transaksi *[total];
-  Transaksi **ruteSementara = new Transaksi *[total];
-  Transaksi **ruteTerbaik = new Transaksi *[total];
+  addressTransaksi *semuaTransaksi = new addressTransaksi[total];
+  addressTransaksi *ruteSementara = new addressTransaksi[total];
+  addressTransaksi *ruteTerbaik = new addressTransaksi[total];
   bool *dikunjungi = new bool[total];
 
   curr = kurir->firstTransaksi;
   int idx = 0;
-  while (curr != nullptr) {
+  while (curr != Nil) {
     semuaTransaksi[idx] = curr;
-    ruteSementara[idx] = nullptr;
-    ruteTerbaik[idx] = nullptr;
+    ruteSementara[idx] = Nil;
+    ruteTerbaik[idx] = Nil;
     dikunjungi[idx] = false;
     idx++;
     curr = curr->nextKurir;
@@ -614,8 +628,8 @@ void OptimasiRuteKurir(Kurir *kurir, double warehouseLat, double warehouseLon) {
   if (total == 1) {
     ruteTerbaik[0] = semuaTransaksi[0];
     jarakMinimum = Haversine(warehouseLat, warehouseLon,
-                             semuaTransaksi[0]->latitude,
-                             semuaTransaksi[0]->longitude);
+                             semuaTransaksi[0]->info.latitude,
+                             semuaTransaksi[0]->info.longitude);
   } else {
     CariRuteOptimal(semuaTransaksi, ruteSementara, dikunjungi, 0, total,
                     warehouseLat, warehouseLon, ruteTerbaik, jarakMinimum);
@@ -625,7 +639,7 @@ void OptimasiRuteKurir(Kurir *kurir, double warehouseLat, double warehouseLon) {
   cout << "             HASIL OPTIMASI" << endl;
   cout << "========================================" << endl << endl;
   cout << fixed << setprecision(6);
-  cout << "Kurir       : " << kurir->nama << endl;
+  cout << "Kurir       : " << kurir->info.nama << endl;
   cout << "Titik Awal  : Gudang Utama (" << warehouseLat << ", "
        << warehouseLon << ")" << endl
        << endl;
@@ -634,13 +648,13 @@ void OptimasiRuteKurir(Kurir *kurir, double warehouseLat, double warehouseLon) {
   int j = 0;
   while (j < total) {
     cout << fixed << setprecision(6);
-    cout << j + 1 << ". " << ruteTerbaik[j]->namaPelanggan
-         << " (TRX-" << ruteTerbaik[j]->id << ")" << endl;
-    cout << "   Koordinat: " << ruteTerbaik[j]->latitude << ", "
-         << ruteTerbaik[j]->longitude << endl;
+    cout << j + 1 << ". " << ruteTerbaik[j]->info.namaPelanggan << " (TRX-"
+         << ruteTerbaik[j]->info.id << ")" << endl;
+    cout << "   Koordinat: " << ruteTerbaik[j]->info.latitude << ", "
+         << ruteTerbaik[j]->info.longitude << endl;
     cout << "   Maps     : https://www.google.com/maps?q="
-         << ruteTerbaik[j]->latitude << "," << ruteTerbaik[j]->longitude
-         << endl
+         << ruteTerbaik[j]->info.latitude << ","
+         << ruteTerbaik[j]->info.longitude << endl
          << endl;
     j++;
   }
@@ -648,7 +662,8 @@ void OptimasiRuteKurir(Kurir *kurir, double warehouseLat, double warehouseLon) {
   cout << fixed << setprecision(2);
   cout << "----------------------------------------" << endl;
   cout << "Total Jarak : " << jarakMinimum << " KM" << endl;
-  cout << "Titik Akhir : " << ruteTerbaik[total - 1]->namaPelanggan << endl;
+  cout << "Titik Akhir : " << ruteTerbaik[total - 1]->info.namaPelanggan
+       << endl;
   cout << "----------------------------------------" << endl;
 
   delete[] semuaTransaksi;

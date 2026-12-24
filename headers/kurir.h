@@ -4,95 +4,138 @@
 #include <string>
 using namespace std;
 
+#define Nil nullptr
+
 // Forward declaration untuk MLL Transaksi agar tidak terjadi circular dependency
 struct Transaksi;
 
-struct Kurir {
+struct infotypeKurir {
   int id;
   string nama;
   string nomorTelepon;
-  Kurir *next;
-  Kurir *prev;
+};
+
+typedef struct elmKurir *addressKurir;
+
+struct elmKurir {
+  infotypeKurir info;
+  addressKurir next;
+  addressKurir prev;
   Transaksi *firstTransaksi;
 };
 
-// Doubly Linked List memiliki pointer head dan tail
+// Doubly Linked List standar memiliki pointer first dan last
 struct ListKurir {
-  Kurir *head;
-  Kurir *tail;
+  addressKurir first;
+  addressKurir last;
 };
 
-/* 
+/*
    I.S. sembarang
-   F.S. Terbentuk list kurir kosong dengan head = nullptr dan tail = nullptr
+   F.S. Terbentuk list kurir kosong dengan first = Nil dan last = Nil
 */
-void InitList(ListKurir &list);
+void createList(ListKurir &L);
 
-/* 
-   I.S. Terdefinisi list kurir L (mungkin kosong), nama, nomorTelepon, dan nextId
-   F.S. Elemen baru dialokasikan dengan ID unik, firstTransaksi = nullptr,
-        dan dimasukkan sebagai elemen terakhir (Insert Last) pada list.
-        Mengembalikan ID kurir yang baru dibuat.
+/*
+   I.S. L terdefinisi
+   F.S. Mengembalikan true jika list kosong (first == Nil), false jika tidak
 */
-int TambahKurir(ListKurir &list, string nama, string nomorTelepon, int &nextId);
+bool isEmpty(ListKurir L);
 
-/* 
-   I.S. Terdefinisi list kurir L, id, nama, dan nomorTelepon (digunakan saat load dari JSON)
-   F.S. Jika id belum ada, elemen baru ditambahkan di akhir list dengan firstTransaksi = nullptr
-        dan mengembalikan true; jika duplikat, false
+/*
+   I.S. x terdefinisi
+   F.S. Mengembalikan addressKurir hasil alokasi elemen baru dengan info = x
 */
-bool TambahKurirDenganID(ListKurir &list, int id, string nama,
-                         string nomorTelepon);
+addressKurir alokasi(infotypeKurir x);
 
-/* 
-   I.S. List L terdefinisi, id terdefinisi
-   F.S. Mengembalikan pointer ke elemen kurir dengan id yang dicari, atau nullptr jika tidak ditemukan
+/*
+   I.S. P terdefinisi
+   F.S. Memori elemen yang ditunjuk P didealokasi dan P = Nil
 */
-Kurir *CariKurirByID(ListKurir list, int id);
+void dealokasi(addressKurir &P);
 
-/* 
-   I.S. List L terdefinisi, nama terdefinisi
-   F.S. Mengembalikan pointer ke elemen kurir dengan nama yang dicari, atau nullptr jika tidak ditemukan
+/*
+   I.S. L terdefinisi (mungkin kosong), P terdefinisi
+   F.S. Elemen P disisipkan sebagai elemen terakhir list (Insert Last)
 */
-Kurir *CariKurirByNama(ListKurir list, string nama);
+void insertLast(ListKurir &L, addressKurir P);
 
-/* 
-   I.S. Pointer kurir terdefinisi (mungkin nullptr)
-   F.S. Mengembalikan jumlah node transaksi pada jalur nextKurir milik kurir
+/*
+   I.S. L tidak kosong
+   F.S. Elemen pertama list dihapus dan disimpan pada P
 */
-int HitungTransaksi(Kurir *kurir);
+void deleteFirst(ListKurir &L, addressKurir &P);
 
-/* 
-   I.S. List L terdefinisi (mungkin kosong)
-   F.S. Menampilkan seluruh data kurir pada list dari head ke tail
+/*
+   I.S. L tidak kosong
+   F.S. Elemen terakhir list dihapus dan disimpan pada P
 */
-void TampilKurir(ListKurir list);
+void deleteLast(ListKurir &L, addressKurir &P);
 
-/* 
-   I.S. List L terdefinisi (mungkin kosong)
-   F.S. Menampilkan seluruh data kurir pada list dari tail ke head
+/*
+   I.S. L tidak kosong, Prec adalah elemen list sebelum elemen yang akan dihapus
+   F.S. Elemen setelah Prec dihapus dari list dan disimpan pada P
 */
-void TampilKurirReverse(ListKurir list);
+void deleteAfter(ListKurir &L, addressKurir Prec, addressKurir &P);
 
-/* 
-   I.S. List L terdefinisi, id terdefinisi, nama dan nomorTelepon baru terdefinisi
-   F.S. Jika id ditemukan, data kurir diperbarui dan mengembalikan true. Jika tidak, mengembalikan false
+/*
+   I.S. L terdefinisi, id terdefinisi
+   F.S. Mengembalikan addressKurir dengan info.id == id, atau Nil jika tidak ditemukan
 */
-bool UbahKurir(ListKurir &list, int id, string nama, string nomorTelepon);
+addressKurir findElm(ListKurir L, int id);
 
-/* 
-   I.S. List L terdefinisi, id terdefinisi
-   F.S. Jika id ditemukan dan tidak memiliki transaksi (firstTransaksi == nullptr),
-        elemen kurir dihapus dari list, pointer next/prev diperbarui, memori didealokasi,
-        dan mengembalikan true. Jika tidak ditemukan atau masih memiliki transaksi, false.
+/*
+   I.S. L terdefinisi, nama terdefinisi
+   F.S. Mengembalikan addressKurir dengan info.nama == nama, atau Nil jika tidak ditemukan
 */
-bool HapusKurir(ListKurir &list, int id);
+addressKurir findElmByNama(ListKurir L, string nama);
 
-/* 
-   I.S. List L terdefinisi
-   F.S. Seluruh node kurir didealokasi, head = nullptr, tail = nullptr
-        (node transaksi didealokasi melalui ClearList(ListJenisPengiriman) agar tidak terjadi double free)
+/*
+   I.S. Pointer P terdefinisi (mungkin Nil)
+   F.S. Mengembalikan jumlah node transaksi pada jalur nextKurir milik kurir P
 */
-void ClearList(ListKurir &list);
+int HitungTransaksi(addressKurir P);
+
+/*
+   I.S. L terdefinisi (mungkin kosong)
+   F.S. Seluruh data kurir dicetak ke layar dari first ke last
+*/
+void printInfo(ListKurir L);
+
+/*
+   I.S. L terdefinisi (mungkin kosong)
+   F.S. Seluruh data kurir dicetak ke layar dari last ke first
+*/
+void printInfoReverse(ListKurir L);
+
+/*
+   I.S. L terdefinisi, nama, nomorTelepon, dan nextId terdefinisi
+   F.S. Elemen baru dialokasikan dengan ID unik dan disisipkan dengan insertLast
+*/
+int TambahKurir(ListKurir &L, string nama, string nomorTelepon, int &nextId);
+
+/*
+   I.S. L terdefinisi, id, nama, dan nomorTelepon terdefinisi (digunakan saat load dari JSON)
+   F.S. Jika id belum ada, elemen baru disisipkan dengan insertLast dan mengembalikan true
+*/
+bool TambahKurirDenganID(ListKurir &L, int id, string nama, string nomorTelepon);
+
+/*
+   I.S. L terdefinisi, id, nama, dan nomorTelepon baru terdefinisi
+   F.S. Jika id ditemukan, data kurir diperbarui dan mengembalikan true; jika tidak, false
+*/
+bool UbahKurir(ListKurir &L, int id, string nama, string nomorTelepon);
+
+/*
+   I.S. L terdefinisi, id terdefinisi
+   F.S. Jika id ditemukan dan tidak memiliki transaksi, elemen kurir dihapus dan didealokasi
+*/
+bool HapusKurir(ListKurir &L, int id);
+
+/*
+   I.S. L terdefinisi
+   F.S. Seluruh node kurir didealokasi, first = Nil, last = Nil
+*/
+void ClearList(ListKurir &L);
 
 #endif

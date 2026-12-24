@@ -4,197 +4,255 @@
 
 using namespace std;
 
-/* 
+/*
    I.S. sembarang
-   F.S. List terinisialisasi dengan head = nullptr
+   F.S. Terbentuk list jenis pengiriman kosong dengan first = Nil
 */
-void InitList(ListJenisPengiriman &list) {
-  list.head = nullptr;
+void createList(ListJenisPengiriman &L) {
+  L.first = Nil;
 }
 
-/* 
-   I.S. List L terdefinisi (mungkin kosong), nama dan nextId terdefinisi
-   F.S. Elemen baru dialokasikan dengan ID unik, firstTransaksi = nullptr,
-        dan disisipkan di awal list (Insert First). Mengembalikan ID yang dibuat.
+/*
+   I.S. L terdefinisi
+   F.S. Mengembalikan true jika list kosong, false jika tidak
 */
-int TambahJenisPengiriman(ListJenisPengiriman &list, string nama, int &nextId) {
-  int maxId = 0;
-  JenisPengiriman *curr = list.head;
-
-  while (curr != nullptr) {
-    if (curr->id > maxId) {
-      maxId = curr->id;
-    }
-    curr = curr->next;
-  }
-
-  int id = (nextId > maxId) ? nextId : (maxId + 1);
-  nextId = id + 1;
-
-  JenisPengiriman *baru = new JenisPengiriman{id, nama, list.head, nullptr};
-  list.head = baru;
-  return id;
+bool isEmpty(ListJenisPengiriman L) {
+  return L.first == Nil;
 }
 
-/* 
-   I.S. List L terdefinisi, id dan nama terdefinisi
-   F.S. Jika id valid dan unik, elemen baru disisipkan di akhir list (untuk mempertahankan urutan JSON)
-        dengan firstTransaksi = nullptr dan mengembalikan true. Jika tidak, false.
+/*
+   I.S. x terdefinisi
+   F.S. Mengembalikan addressJP hasil alokasi elemen baru dengan info = x
 */
-bool TambahJenisPengirimanDenganID(ListJenisPengiriman &list, int id,
-                                   string nama) {
-  if (id <= 0 || CariJenisPengirimanByID(list, id) != nullptr) {
-    return false;
-  }
-
-  JenisPengiriman *baru = new JenisPengiriman{id, nama, nullptr, nullptr};
-
-  if (list.head == nullptr) {
-    list.head = baru;
-  } else {
-    JenisPengiriman *curr = list.head;
-    while (curr->next != nullptr) {
-      curr = curr->next;
-    }
-    curr->next = baru;
-  }
-
-  return true;
+addressJP alokasi(infotypeJP x) {
+  addressJP P = new elmJP;
+  P->info = x;
+  P->next = Nil;
+  P->firstTransaksi = Nil;
+  return P;
 }
 
-/* 
-   I.S. List L terdefinisi, id terdefinisi
-   F.S. Mengembalikan pointer ke elemen jenis pengiriman yang dicari, atau nullptr jika tidak ditemukan
+/*
+   I.S. P terdefinisi
+   F.S. Memori elemen P didealokasi dan P = Nil
 */
-JenisPengiriman *CariJenisPengirimanByID(ListJenisPengiriman list, int id) {
-  JenisPengiriman *current = list.head;
-  JenisPengiriman *found = nullptr;
+void dealokasi(addressJP &P) {
+  delete P;
+  P = Nil;
+}
 
-  while (current != nullptr && found == nullptr) {
-    if (current->id == id) {
-      found = current;
+/*
+   I.S. L terdefinisi, P terdefinisi
+   F.S. Elemen P disisipkan sebagai elemen pertama list (Insert First)
+*/
+void insertFirst(ListJenisPengiriman &L, addressJP P) {
+  P->next = L.first;
+  L.first = P;
+}
+
+/*
+   I.S. L tidak kosong
+   F.S. Elemen pertama dihapus dari list dan disimpan di P
+*/
+void deleteFirst(ListJenisPengiriman &L, addressJP &P) {
+  P = L.first;
+  if (L.first != Nil) {
+    L.first = L.first->next;
+    P->next = Nil;
+  }
+}
+
+/*
+   I.S. L tidak kosong, Prec terdefinisi
+   F.S. Elemen setelah Prec dihapus dari list dan disimpan di P
+*/
+void deleteAfter(ListJenisPengiriman &L, addressJP Prec, addressJP &P) {
+  (void)L;
+  P = Nil;
+  if (Prec != Nil && Prec->next != Nil) {
+    P = Prec->next;
+    Prec->next = P->next;
+    P->next = Nil;
+  }
+}
+
+/*
+   I.S. L terdefinisi, id terdefinisi
+   F.S. Mengembalikan addressJP dengan info.id == id, atau Nil jika tidak ditemukan
+*/
+addressJP findElm(ListJenisPengiriman L, int id) {
+  addressJP P = L.first;
+  addressJP found = Nil;
+
+  while (P != Nil && found == Nil) {
+    if (P->info.id == id) {
+      found = P;
     } else {
-      current = current->next;
+      P = P->next;
     }
   }
 
   return found;
 }
 
-/* 
-   I.S. List L terdefinisi, nama terdefinisi
-   F.S. Mengembalikan pointer ke elemen dengan nama yang dicari, atau nullptr jika tidak ditemukan
+/*
+   I.S. L terdefinisi, nama terdefinisi
+   F.S. Mengembalikan addressJP dengan info.nama == nama, atau Nil jika tidak ditemukan
 */
-JenisPengiriman *CariJenisPengirimanByNama(ListJenisPengiriman list,
-                                           string nama) {
-  JenisPengiriman *current = list.head;
-  JenisPengiriman *found = nullptr;
+addressJP findElmByNama(ListJenisPengiriman L, string nama) {
+  addressJP P = L.first;
+  addressJP found = Nil;
 
-  while (current != nullptr && found == nullptr) {
-    if (current->nama == nama) {
-      found = current;
+  while (P != Nil && found == Nil) {
+    if (P->info.nama == nama) {
+      found = P;
     } else {
-      current = current->next;
+      P = P->next;
     }
   }
 
   return found;
 }
 
-/* 
-   I.S. Pointer jenisPengiriman terdefinisi
-   F.S. Mengembalikan jumlah transaksi pada child list jenisPengiriman
+/*
+   I.S. Pointer P terdefinisi
+   F.S. Mengembalikan jumlah transaksi pada child list P
 */
-int HitungTransaksi(JenisPengiriman *jenisPengiriman) {
-  if (jenisPengiriman == nullptr) {
+int HitungTransaksi(addressJP P) {
+  if (P == Nil) {
     return 0;
   }
 
   int count = 0;
-  Transaksi *curr = jenisPengiriman->firstTransaksi;
-  while (curr != nullptr) {
+  Transaksi *curr = P->firstTransaksi;
+  while (curr != Nil) {
     count++;
     curr = curr->nextJenis;
   }
   return count;
 }
 
-/* 
-   I.S. List L terdefinisi (mungkin kosong)
-   F.S. Semua elemen pada list ditampilkan ke layar
+/*
+   I.S. L terdefinisi (mungkin kosong)
+   F.S. Seluruh elemen pada list ditampilkan ke layar
 */
-void TampilJenisPengiriman(ListJenisPengiriman list) {
-  JenisPengiriman *current = list.head;
+void printInfo(ListJenisPengiriman L) {
+  addressJP P = L.first;
 
-  while (current != nullptr) {
-    cout << "ID               : " << current->id << endl;
-    cout << "Nama             : " << current->nama << endl;
-    cout << "Jumlah Transaksi : " << HitungTransaksi(current) << endl;
+  while (P != Nil) {
+    cout << "ID               : " << P->info.id << endl;
+    cout << "Nama             : " << P->info.nama << endl;
+    cout << "Jumlah Transaksi : " << HitungTransaksi(P) << endl;
     cout << "====================================" << endl;
-
-    current = current->next;
+    P = P->next;
   }
 }
 
-/* 
-   I.S. List L terdefinisi, id dan nama baru terdefinisi
-   F.S. Jika ID ditemukan, nama diperbarui dan mengembalikan true. Jika tidak, mengembalikan false
+/*
+   I.S. L terdefinisi (mungkin kosong), nama dan nextId terdefinisi
+   F.S. Elemen baru dialokasikan dengan ID unik dan disisipkan dengan insertFirst
 */
-bool UbahJenisPengiriman(ListJenisPengiriman &list, int id, string nama) {
-  JenisPengiriman *jenisPengiriman = CariJenisPengirimanByID(list, id);
+int TambahJenisPengiriman(ListJenisPengiriman &L, string nama, int &nextId) {
+  int maxId = 0;
+  addressJP P = L.first;
 
-  if (jenisPengiriman == nullptr) {
+  while (P != Nil) {
+    if (P->info.id > maxId) {
+      maxId = P->info.id;
+    }
+    P = P->next;
+  }
+
+  int id = (nextId > maxId) ? nextId : (maxId + 1);
+  nextId = id + 1;
+
+  infotypeJP x = {id, nama};
+  addressJP baru = alokasi(x);
+  insertFirst(L, baru);
+  return id;
+}
+
+/*
+   I.S. L terdefinisi, id dan nama terdefinisi
+   F.S. Jika id valid dan unik, elemen baru disisipkan di akhir list untuk menjaga urutan JSON
+*/
+bool TambahJenisPengirimanDenganID(ListJenisPengiriman &L, int id,
+                                   string nama) {
+  if (id <= 0 || findElm(L, id) != Nil) {
     return false;
   }
 
-  jenisPengiriman->nama = nama;
+  infotypeJP x = {id, nama};
+  addressJP baru = alokasi(x);
+
+  if (isEmpty(L)) {
+    L.first = baru;
+  } else {
+    addressJP last = L.first;
+    while (last->next != Nil) {
+      last = last->next;
+    }
+    last->next = baru;
+  }
+
   return true;
 }
 
-/* 
-   I.S. List L terdefinisi, id terdefinisi
-   F.S. Elemen dengan ID tersebut dihapus dari list dan didealokasi jika ditemukan
-        dan tidak memiliki transaksi (firstTransaksi == nullptr).
+/*
+   I.S. L terdefinisi, id dan nama baru terdefinisi
+   F.S. Jika id ditemukan, nama diperbarui dan mengembalikan true; jika tidak, false
 */
-bool HapusJenisPengiriman(ListJenisPengiriman &list, int id) {
-  JenisPengiriman *current = list.head;
-  JenisPengiriman *prev = nullptr;
+bool UbahJenisPengiriman(ListJenisPengiriman &L, int id, string nama) {
+  addressJP P = findElm(L, id);
+  if (P == Nil) {
+    return false;
+  }
+
+  P->info.nama = nama;
+  return true;
+}
+
+/*
+   I.S. L terdefinisi, id terdefinisi
+   F.S. Elemen dengan ID tersebut dihapus menggunakan deleteFirst/deleteAfter jika tidak memiliki transaksi
+*/
+bool HapusJenisPengiriman(ListJenisPengiriman &L, int id) {
+  addressJP curr = L.first;
+  addressJP prec = Nil;
   bool found = false;
 
-  while (current != nullptr && !found) {
-    if (current->id == id) {
+  while (curr != Nil && !found) {
+    if (curr->info.id == id) {
       found = true;
     } else {
-      prev = current;
-      current = current->next;
+      prec = curr;
+      curr = curr->next;
     }
   }
 
-  if (!found || current->firstTransaksi != nullptr) {
+  if (!found || curr->firstTransaksi != Nil) {
     return false;
   }
 
-  if (prev == nullptr) {
-    list.head = current->next;
+  addressJP hapus = Nil;
+  if (prec == Nil) {
+    deleteFirst(L, hapus);
   } else {
-    prev->next = current->next;
+    deleteAfter(L, prec, hapus);
   }
-
-  delete current;
+  dealokasi(hapus);
   return true;
 }
 
-/* 
-   I.S. List L terdefinisi
+/*
+   I.S. L terdefinisi
    F.S. Seluruh node jenis pengiriman dan seluruh child list transaksi didealokasi
 */
-void ClearList(ListJenisPengiriman &list) {
-  JenisPengiriman *curr = list.head;
-  while (curr != nullptr) {
-    ClearTransaksi(curr);
-    JenisPengiriman *next = curr->next;
-    delete curr;
-    curr = next;
+void ClearList(ListJenisPengiriman &L) {
+  while (!isEmpty(L)) {
+    addressJP P = Nil;
+    deleteFirst(L, P);
+    ClearTransaksi(P);
+    dealokasi(P);
   }
-  list.head = nullptr;
 }

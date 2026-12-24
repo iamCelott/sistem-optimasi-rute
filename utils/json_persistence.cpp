@@ -1,5 +1,4 @@
 #include "../headers/json_persistence.h"
-#include <filesystem>
 #include <fstream>
 #include <iomanip>
 #include <iostream>
@@ -671,15 +670,15 @@ static void HitungUlangCounters(ListJenisPengiriman listJP, ListKurir listKurir,
                                 IdCounters &counters) {
   int maxJP = 0;
   int maxTrans = 0;
-  JenisPengiriman *currJP = listJP.head;
-  while (currJP != nullptr) {
-    if (currJP->id > maxJP) {
-      maxJP = currJP->id;
+  addressJP currJP = listJP.first;
+  while (currJP != Nil) {
+    if (currJP->info.id > maxJP) {
+      maxJP = currJP->info.id;
     }
-    Transaksi *currT = currJP->firstTransaksi;
-    while (currT != nullptr) {
-      if (currT->id > maxTrans) {
-        maxTrans = currT->id;
+    addressTransaksi currT = currJP->firstTransaksi;
+    while (currT != Nil) {
+      if (currT->info.id > maxTrans) {
+        maxTrans = currT->info.id;
       }
       currT = currT->nextJenis;
     }
@@ -687,10 +686,10 @@ static void HitungUlangCounters(ListJenisPengiriman listJP, ListKurir listKurir,
   }
 
   int maxKurir = 0;
-  Kurir *currK = listKurir.head;
-  while (currK != nullptr) {
-    if (currK->id > maxKurir) {
-      maxKurir = currK->id;
+  addressKurir currK = listKurir.first;
+  while (currK != Nil) {
+    if (currK->info.id > maxKurir) {
+      maxKurir = currK->info.id;
     }
     currK = currK->next;
   }
@@ -723,12 +722,6 @@ bool LoadAllData(ListJenisPengiriman &listJP, ListKurir &listKurir,
    F.S. Menyimpan lokasi gudang ke dataDir/config.json tanpa menyimpan counter ID
 */
 bool SaveWarehouseConfig(WarehouseConfig warehouse, const string &dataDir) {
-  try {
-    filesystem::create_directories(dataDir);
-  } catch (...) {
-    return false;
-  }
-
   ofstream out(dataDir + "/config.json");
   if (!out.is_open()) {
     return false;
@@ -805,12 +798,6 @@ bool UbahKoordinatGudang(WarehouseConfig &warehouse, double latitude,
 */
 bool SaveAllData(ListJenisPengiriman listJP, ListKurir listKurir,
                  WarehouseConfig warehouse, const string &dataDir) {
-  try {
-    filesystem::create_directories(dataDir);
-  } catch (...) {
-    return false;
-  }
-
   // 1. Simpan jenis_pengiriman.json
   {
     ofstream out(dataDir + "/jenis_pengiriman.json");
@@ -818,16 +805,16 @@ bool SaveAllData(ListJenisPengiriman listJP, ListKurir listKurir,
       return false;
     }
     out << "[\n";
-    JenisPengiriman *curr = listJP.head;
+    addressJP curr = listJP.first;
     bool first = true;
-    while (curr != nullptr) {
+    while (curr != Nil) {
       if (!first) {
         out << ",\n";
       }
       first = false;
       out << "  {\n";
-      out << "    \"id\": " << curr->id << ",\n";
-      out << "    \"nama\": \"" << EscapeJson(curr->nama) << "\"\n";
+      out << "    \"id\": " << curr->info.id << ",\n";
+      out << "    \"nama\": \"" << EscapeJson(curr->info.nama) << "\"\n";
       out << "  }";
       curr = curr->next;
     }
@@ -841,17 +828,17 @@ bool SaveAllData(ListJenisPengiriman listJP, ListKurir listKurir,
       return false;
     }
     out << "[\n";
-    Kurir *curr = listKurir.head;
+    addressKurir curr = listKurir.first;
     bool first = true;
-    while (curr != nullptr) {
+    while (curr != Nil) {
       if (!first) {
         out << ",\n";
       }
       first = false;
       out << "  {\n";
-      out << "    \"id\": " << curr->id << ",\n";
-      out << "    \"nama\": \"" << EscapeJson(curr->nama) << "\",\n";
-      out << "    \"nomorTelepon\": \"" << EscapeJson(curr->nomorTelepon)
+      out << "    \"id\": " << curr->info.id << ",\n";
+      out << "    \"nama\": \"" << EscapeJson(curr->info.nama) << "\",\n";
+      out << "    \"nomorTelepon\": \"" << EscapeJson(curr->info.nomorTelepon)
           << "\"\n";
       out << "  }";
       curr = curr->next;
@@ -867,24 +854,24 @@ bool SaveAllData(ListJenisPengiriman listJP, ListKurir listKurir,
     }
     out << fixed << setprecision(6);
     out << "[\n";
-    JenisPengiriman *currJP = listJP.head;
+    addressJP currJP = listJP.first;
     bool first = true;
-    while (currJP != nullptr) {
-      Transaksi *currT = currJP->firstTransaksi;
-      while (currT != nullptr) {
+    while (currJP != Nil) {
+      addressTransaksi currT = currJP->firstTransaksi;
+      while (currT != Nil) {
         if (!first) {
           out << ",\n";
         }
         first = false;
         out << "  {\n";
-        out << "    \"id\": " << currT->id << ",\n";
-        out << "    \"namaPelanggan\": \"" << EscapeJson(currT->namaPelanggan)
-            << "\",\n";
-        out << "    \"latitude\": " << currT->latitude << ",\n";
-        out << "    \"longitude\": " << currT->longitude << ",\n";
-        out << "    \"jenisPengirimanId\": " << currT->jenisPengirimanId
+        out << "    \"id\": " << currT->info.id << ",\n";
+        out << "    \"namaPelanggan\": \""
+            << EscapeJson(currT->info.namaPelanggan) << "\",\n";
+        out << "    \"latitude\": " << currT->info.latitude << ",\n";
+        out << "    \"longitude\": " << currT->info.longitude << ",\n";
+        out << "    \"jenisPengirimanId\": " << currT->info.jenisPengirimanId
             << ",\n";
-        out << "    \"kurirId\": " << currT->kurirId << "\n";
+        out << "    \"kurirId\": " << currT->info.kurirId << "\n";
         out << "  }";
         currT = currT->nextJenis;
       }

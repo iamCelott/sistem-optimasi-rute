@@ -4,83 +4,126 @@
 #include <string>
 using namespace std;
 
+#define Nil nullptr
+
 // Forward declaration untuk MLL Transaksi agar tidak terjadi circular dependency
 struct Transaksi;
 
-struct JenisPengiriman {
+struct infotypeJP {
   int id;
   string nama;
-  JenisPengiriman *next;
+};
+
+typedef struct elmJP *addressJP;
+
+struct elmJP {
+  infotypeJP info;
+  addressJP next;
   Transaksi *firstTransaksi;
 };
 
-// Sesuai Aturan 2.a: Singly Linked List standar hanya memiliki pointer head (tanpa tail/last)
+// Sesuai Aturan 2.a: Singly Linked List standar hanya memiliki pointer first (tanpa last)
 struct ListJenisPengiriman {
-  JenisPengiriman *head;
+  addressJP first;
 };
 
-/* 
+/*
    I.S. sembarang
-   F.S. Terbentuk list jenis pengiriman kosong dengan head = nullptr
+   F.S. Terbentuk list jenis pengiriman kosong dengan first = Nil
 */
-void InitList(ListJenisPengiriman &list);
+void createList(ListJenisPengiriman &L);
 
-/* 
-   I.S. Terdefinisi list jenis pengiriman L (mungkin kosong), nama, dan nextId
-   F.S. Elemen baru dialokasikan dengan ID unik, firstTransaksi = nullptr, dan disisipkan di awal list (Insert First)
-   Mengembalikan ID jenis pengiriman yang baru dibuat
+/*
+   I.S. L terdefinisi
+   F.S. Mengembalikan true jika list kosong (L.first == Nil), false jika tidak
 */
-int TambahJenisPengiriman(ListJenisPengiriman &list, string nama, int &nextId);
+bool isEmpty(ListJenisPengiriman L);
 
-/* 
-   I.S. Terdefinisi list jenis pengiriman L, id, dan nama (digunakan saat load dari JSON)
-   F.S. Jika id belum ada, elemen baru ditambahkan ke list dan mengembalikan true; jika duplikat, false
+/*
+   I.S. x terdefinisi
+   F.S. Mengembalikan addressJP hasil alokasi elemen baru dengan info = x,
+        next = Nil, dan firstTransaksi = Nil
 */
-bool TambahJenisPengirimanDenganID(ListJenisPengiriman &list, int id,
-                                   string nama);
+addressJP alokasi(infotypeJP x);
 
-/* 
-   I.S. List L terdefinisi, id terdefinisi
-   F.S. Mengembalikan pointer ke elemen dengan id yang dicari, atau nullptr jika tidak ditemukan
+/*
+   I.S. P terdefinisi
+   F.S. Memori elemen yang ditunjuk P didealokasi dan P = Nil
 */
-JenisPengiriman *CariJenisPengirimanByID(ListJenisPengiriman list, int id);
+void dealokasi(addressJP &P);
 
-/* 
-   I.S. List L terdefinisi, nama terdefinisi
-   F.S. Mengembalikan pointer ke elemen dengan nama yang dicari, atau nullptr jika tidak ditemukan
+/*
+   I.S. L terdefinisi (mungkin kosong), P terdefinisi
+   F.S. Elemen P disisipkan sebagai elemen pertama list (Insert First)
 */
-JenisPengiriman *CariJenisPengirimanByNama(ListJenisPengiriman list,
-                                           string nama);
+void insertFirst(ListJenisPengiriman &L, addressJP P);
 
-/* 
-   I.S. List L terdefinisi (mungkin kosong)
+/*
+   I.S. L tidak kosong
+   F.S. Elemen pertama list dihapus dari list dan disimpan pada P
+*/
+void deleteFirst(ListJenisPengiriman &L, addressJP &P);
+
+/*
+   I.S. L tidak kosong, Prec adalah elemen list sebelum elemen yang akan dihapus
+   F.S. Elemen setelah Prec dihapus dari list dan disimpan pada P
+*/
+void deleteAfter(ListJenisPengiriman &L, addressJP Prec, addressJP &P);
+
+/*
+   I.S. L terdefinisi, id terdefinisi
+   F.S. Mengembalikan addressJP elemen dengan info.id == id, atau Nil jika tidak ditemukan
+*/
+addressJP findElm(ListJenisPengiriman L, int id);
+
+/*
+   I.S. L terdefinisi, nama terdefinisi
+   F.S. Mengembalikan addressJP elemen dengan info.nama == nama, atau Nil jika tidak ditemukan
+*/
+addressJP findElmByNama(ListJenisPengiriman L, string nama);
+
+/*
+   I.S. L terdefinisi (mungkin kosong)
    F.S. Seluruh elemen jenis pengiriman ditampilkan ke layar
 */
-void TampilJenisPengiriman(ListJenisPengiriman list);
+void printInfo(ListJenisPengiriman L);
 
-/* 
-   I.S. List L terdefinisi, id dan nama baru terdefinisi
-   F.S. Jika id ditemukan, data jenis pengiriman diperbarui dan mengembalikan true. Jika tidak, false
+/*
+   I.S. L terdefinisi (mungkin kosong), nama dan nextId terdefinisi
+   F.S. Elemen baru dialokasikan dengan ID unik dan disisipkan di awal list (Insert First)
+        Mengembalikan ID jenis pengiriman yang baru dibuat
 */
-bool UbahJenisPengiriman(ListJenisPengiriman &list, int id, string nama);
+int TambahJenisPengiriman(ListJenisPengiriman &L, string nama, int &nextId);
 
-/* 
-   I.S. List L terdefinisi, id terdefinisi
-   F.S. Jika id ditemukan dan tidak memiliki transaksi (firstTransaksi == nullptr),
-        elemen dihapus dari list, memori didealokasi, dan mengembalikan true. Jika tidak ditemukan atau masih memiliki transaksi, false
+/*
+   I.S. L terdefinisi, id dan nama terdefinisi (digunakan saat load dari JSON)
+   F.S. Jika id belum ada, elemen baru ditambahkan ke list dan mengembalikan true; jika duplikat, false
 */
-bool HapusJenisPengiriman(ListJenisPengiriman &list, int id);
+bool TambahJenisPengirimanDenganID(ListJenisPengiriman &L, int id, string nama);
 
-/* 
-   I.S. Pointer jenisPengiriman terdefinisi (mungkin nullptr)
-   F.S. Mengembalikan jumlah node transaksi pada child list jenisPengiriman
+/*
+   I.S. L terdefinisi, id dan nama baru terdefinisi
+   F.S. Jika id ditemukan, data jenis pengiriman diperbarui dan mengembalikan true; jika tidak, false
 */
-int HitungTransaksi(JenisPengiriman *jenisPengiriman);
+bool UbahJenisPengiriman(ListJenisPengiriman &L, int id, string nama);
 
-/* 
-   I.S. List L terdefinisi
-   F.S. Seluruh node jenis pengiriman beserta child list transaksinya didealokasi, head = nullptr
+/*
+   I.S. L terdefinisi, id terdefinisi
+   F.S. Jika id ditemukan dan tidak memiliki transaksi (firstTransaksi == Nil),
+        elemen dihapus dari list, memori didealokasi, dan mengembalikan true; selain itu false
 */
-void ClearList(ListJenisPengiriman &list);
+bool HapusJenisPengiriman(ListJenisPengiriman &L, int id);
+
+/*
+   I.S. Pointer P terdefinisi (mungkin Nil)
+   F.S. Mengembalikan jumlah node transaksi pada child list P
+*/
+int HitungTransaksi(addressJP P);
+
+/*
+   I.S. L terdefinisi
+   F.S. Seluruh node jenis pengiriman beserta child list transaksinya didealokasi, first = Nil
+*/
+void ClearList(ListJenisPengiriman &L);
 
 #endif
