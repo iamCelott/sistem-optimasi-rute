@@ -1,3 +1,4 @@
+#include "headers/bst_jarak.h"
 #include "headers/jenis_pengiriman.h"
 #include "headers/json_persistence.h"
 #include "headers/kurir.h"
@@ -804,6 +805,124 @@ static void MenuOptimasiRute(ListKurir listKurir, WarehouseConfig warehouse) {
   OptimasiRuteKurir(kurir, warehouse.latitude, warehouse.longitude);
 }
 
+/* 
+   I.S. listJP, listKurir, dan warehouse terdefinisi
+   F.S. Membangun BST indeks jarak transaksi dari gudang dan menjalankan submenu analisis BST
+*/
+static void MenuAnalisisBST(ListJenisPengiriman listJP, ListKurir listKurir,
+                            WarehouseConfig warehouse) {
+  BSTJarakNode *root;
+  InitBST(root);
+  BangunBSTDariMLL(root, listJP, warehouse.latitude, warehouse.longitude);
+
+  bool running = true;
+  while (running) {
+    cout << endl << "========================================" << endl;
+    cout << "   ANALISIS JARAK PENGIRIMAN (BST)" << endl;
+    cout << "========================================" << endl << endl;
+    cout << fixed << setprecision(6);
+    cout << "Titik Gudang: " << warehouse.latitude << ", "
+         << warehouse.longitude << endl
+         << endl;
+    cout << "1. Tampilkan Pengiriman Terdekat -> Terjauh (In-Order)" << endl;
+    cout << "2. Tampilkan Pengiriman Terjauh -> Terdekat" << endl;
+    cout << "3. Filter Pengiriman Berdasarkan Radius (KM)" << endl;
+    cout << "4. Lihat Pengiriman Terdekat & Terjauh (Min / Max)" << endl;
+    cout << "0. Kembali" << endl << endl;
+
+    int opsi = 0;
+    if (BacaInt("Pilih Menu: ", opsi)) {
+      switch (opsi) {
+      case 1: {
+        if (root == nullptr) {
+          cout << endl << "Belum ada transaksi yang terdaftar!" << endl;
+        } else {
+          cout << endl << "====================================" << endl;
+          cout << "PENGIRIMAN TERDEKAT -> TERJAUH" << endl;
+          cout << "====================================" << endl;
+          TampilInOrderBST(root, listJP, listKurir);
+        }
+        break;
+      }
+
+      case 2: {
+        if (root == nullptr) {
+          cout << endl << "Belum ada transaksi yang terdaftar!" << endl;
+        } else {
+          cout << endl << "====================================" << endl;
+          cout << "PENGIRIMAN TERJAUH -> TERDEKAT" << endl;
+          cout << "====================================" << endl;
+          TampilReverseInOrderBST(root, listJP, listKurir);
+        }
+        break;
+      }
+
+      case 3: {
+        if (root == nullptr) {
+          cout << endl << "Belum ada transaksi yang terdaftar!" << endl;
+        } else {
+          double radius = 0.0;
+          if (!BacaDouble("\nMasukkan radius maksimal (KM): ", radius)) {
+            break;
+          }
+          if (radius < 0.0) {
+            cout << endl << "Radius tidak boleh negatif!" << endl;
+            break;
+          }
+          cout << fixed << setprecision(2);
+          cout << endl << "====================================" << endl;
+          cout << "PENGIRIMAN DALAM RADIUS <= " << radius << " KM" << endl;
+          cout << "====================================" << endl;
+          int jumlah = TampilFilterRadiusBST(root, listJP, listKurir, radius);
+          if (jumlah == 0) {
+            cout << "Tidak ada pengiriman dalam radius tersebut." << endl;
+          } else {
+            cout << "Total ditemukan: " << jumlah << " transaksi." << endl;
+          }
+        }
+        break;
+      }
+
+      case 4: {
+        if (root == nullptr) {
+          cout << endl << "Belum ada transaksi yang terdaftar!" << endl;
+        } else {
+          BSTJarakNode *minNode = FindMinBST(root);
+          BSTJarakNode *maxNode = FindMaxBST(root);
+
+          cout << endl << "====================================" << endl;
+          cout << "PENGIRIMAN TERDEKAT & TERJAUH" << endl;
+          cout << "====================================" << endl;
+          cout << fixed << setprecision(2);
+          if (minNode != nullptr) {
+            cout << "[Terdekat] TRX-" << minNode->transaksi->id << " - "
+                 << minNode->transaksi->namaPelanggan << " ("
+                 << minNode->jarakDariGudang << " KM)" << endl;
+          }
+          if (maxNode != nullptr) {
+            cout << "[Terjauh]  TRX-" << maxNode->transaksi->id << " - "
+                 << maxNode->transaksi->namaPelanggan << " ("
+                 << maxNode->jarakDariGudang << " KM)" << endl;
+          }
+          cout << "====================================" << endl;
+        }
+        break;
+      }
+
+      case 0:
+        running = false;
+        break;
+
+      default:
+        cout << endl << "Opsi yang anda masukkan tidak valid!" << endl;
+        break;
+      }
+    }
+  }
+
+  ClearBST(root);
+}
+
 int main() {
   ListJenisPengiriman listJenisPengiriman;
   InitList(listJenisPengiriman);
@@ -856,6 +975,7 @@ int main() {
     cout << "3. Manajemen Transaksi" << endl;
     cout << "4. Pengaturan Lokasi Gudang" << endl;
     cout << "5. Optimasi Rute Pengiriman" << endl;
+    cout << "6. Analisis Jarak Pengiriman (BST)" << endl;
     cout << "0. Keluar" << endl << endl;
 
     int option = 0;
@@ -876,6 +996,9 @@ int main() {
         break;
       case 5:
         MenuOptimasiRute(listKurir, warehouse);
+        break;
+      case 6:
+        MenuAnalisisBST(listJenisPengiriman, listKurir, warehouse);
         break;
       case 0:
         SaveAllData(listJenisPengiriman, listKurir, warehouse, "data");
