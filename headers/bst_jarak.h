@@ -22,7 +22,7 @@ struct NodeBST {
 };
 
 /*
-   I.S. sembarang
+   I.S. -
    F.S. Terbentuk BST kosong dengan root = Nil
 */
 void createTree(BinTree &root);

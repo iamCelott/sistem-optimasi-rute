@@ -28,7 +28,7 @@ struct ListJenisPengiriman {
 };
 
 /*
-   I.S. sembarang
+   I.S. -
    F.S. Terbentuk list jenis pengiriman kosong dengan first = Nil
 */
 void createList(ListJenisPengiriman &L);

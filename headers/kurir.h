@@ -31,7 +31,7 @@ struct ListKurir {
 };
 
 /*
-   I.S. sembarang
+   I.S. 
    F.S. Terbentuk list kurir kosong dengan first = Nil dan last = Nil
 */
 void createList(ListKurir &L);

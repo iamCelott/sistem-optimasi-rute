@@ -7,7 +7,7 @@
 using namespace std;
 
 /* 
-   I.S. sembarang
+   I.S. -
    F.S. WarehouseConfig diinisialisasi dengan koordinat default yang aman
 */
 void InitWarehouseConfig(WarehouseConfig &warehouse) {
@@ -16,7 +16,7 @@ void InitWarehouseConfig(WarehouseConfig &warehouse) {
 }
 
 /* 
-   I.S. sembarang
+   I.S. -
    F.S. IdCounters diinisialisasi dengan nilai awal 1
 */
 void InitIdCounters(IdCounters &counters) {
